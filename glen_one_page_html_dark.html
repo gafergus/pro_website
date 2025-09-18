@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Glen Ferguson — Data Science & AI</title>
+  <meta name="description" content="Glen Ferguson — Director of Data Science & AI in NYC." />
+  <style>
+    :root{
+      --bg: #0b0b0b;
+      --panel: #111214;
+      --border: #242628;
+      --muted: #b7bcc2;
+      --text: #ffffff;
+      --brand: #075E54;   /* primary */
+      --accent: #25D366;  /* accent */
+    }
+    html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji"}
+    a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+    .container{max-width:1100px;margin:0 auto;padding:0 20px}
+    .nav{position:sticky;top:0;z-index:10;background:rgba(0,0,0,.5);backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid var(--border)}
+    .nav .row{display:flex;gap:20px;align-items:center;justify-content:space-between;padding:14px 0}
+    .nav a.link{color:#d8dde3;padding:6px 0} .nav a.link:hover{color:var(--accent)}
+    .btn{display:inline-block;padding:10px 14px;border-radius:12px;border:1px solid var(--border);color:#e8ecef;background:transparent}
+    .btn.primary{background:var(--accent);color:#000;border-color:var(--accent)}
+    .btn:hover{filter:brightness(1.05)}
+    .grid{display:grid;gap:24px}
+    .hero{position:relative}
+    .hero .wrap{padding:64px 0;display:grid;gap:32px;grid-template-columns:1.1fr .9fr}
+    .badge{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+    h1{font-size:44px;line-height:1.1;margin:10px 0 0}
+    p.lead{font-size:20px;color:#d4d8dd;margin:14px 0 0}
+    .chip{display:inline-block;font-size:12px;border:1px solid var(--border);background:#0f1011;border-radius:10px;padding:6px 10px;color:#c7ccd1}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px}
+    section{border-top:1px solid var(--border);background:transparent}
+    section.alt{background:#0e0f10}
+    section .section-wrap{padding:48px 0}
+    h2{font-size:26px;margin:0 0 12px}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+    .jobs .item h3{margin:0;font-size:18px}
+    .jobs .meta{color:#c4c9ce;font-size:14px}
+    .jobs ul{margin:10px 0 0;padding-left:18px}
+    .proj-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .skills-grid ul{margin:8px 0 0;padding-left:18px;color:#d8dde3}
+    .avatar{aspect-ratio:1/1;border-radius:20px;overflow:hidden;border:1px solid var(--border);background:#0e0f10}
+    .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+    .footer{border-top:1px solid var(--border);color:#aeb4bb;padding:28px 0;font-size:14px}
+    @media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.two,.proj-grid,.skills-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="container row">
+      <strong>Glen Ferguson</strong>
+      <nav class="row" style="gap:18px">
+        <a class="link" href="#about">About</a>
+        <a class="link" href="#experience">Experience</a>
+        <a class="link" href="#projects">Projects</a>
+        <a class="link" href="#skills">Skills</a>
+        <a class="link" href="#contact">Contact</a>
+      </nav>
+      <div class="row" style="gap:10px">
+        <a class="btn" href="resume.pdf">Download Résumé</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container wrap">
+        <div>
+          <span class="badge">Director of Data Science & AI • NYC</span>
+          <h1>Glen <span style="color:var(--accent)">Ferguson</span></h1>
+          <p class="lead">PhD (Physical Chemistry) • ex‑Argonne & NREL • startup builder • Navy veteran. I lead high‑impact ML orgs and stay hands‑on with Python and SQL.</p>
+          <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+            <a class="btn primary" href="#contact">Get in touch</a>
+            <a class="btn" href="#projects">See projects</a>
+            <a class="btn" href="https://www.linkedin.com/in/glenferguson/">LinkedIn</a>
+          </div>
+          <div class="chips">
+            <span class="chip">LLMs & Agents</span>
+            <span class="chip">MLOps</span>
+            <span class="chip">Healthcare • SaaS • Scientific Modeling • Finance</span>
+          </div>
+        </div>
+        <div>
+          <div class="avatar"><img src="headshot.jpeg" alt="Glen Ferguson headshot"/></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="alt">
+      <div class="container section-wrap two">
+        <div>
+          <h2>About</h2>
+          <p>Accomplished AI leader across healthcare, finance, SaaS, and scientific modeling. Comfortable from AI strategy to hands‑on modeling, deployment, and evaluation. Trusted partner to execs; builder of pragmatic teams and platforms. I believe in the power of AI to make a profound impact, and I’m committed to being at the forefront of this evolution. Let’s connect to explore how we can shape the future through the transformative power of AI.</p>
+          <p style="color:#cbd1d6"><strong style="color:#e9edf0">Industries:</strong> Healthcare, Finance, SaaS, Research<br>
+          <strong style="color:#e9edf0">Location:</strong> Great Neck, NY (NYC metro)</p>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 8px">Fast Facts</h3>
+          <div class="grid" style="grid-template-columns:1fr 1fr">
+            <div class="card" style="padding:10px">PhD, Physical Chemistry</div>
+            <div class="card" style="padding:10px">Hands‑on ML leader</div>
+            <div class="card" style="padding:10px">Ex‑NREL & Argonne</div>
+            <div class="card" style="padding:10px">U.S. Navy veteran</div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="experience">
+      <div class="container section-wrap">
+        <h2>Experience</h2>
+        <div class="grid jobs">
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Director of Data Science & AI</h3>
+              <span class="meta">2025 – Present</span>
+            </div>
+            <div class="meta">FirstParty</div>
+            <ul>
+              <li>Lead AI capabilities for financial data enrichment, cleaning, categorization, and analysis.</li>
+              <li>Established software/data best practices across the org; designed SDK for financial data backtesting.</li>
+            </ul>
+          </article>
+
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Associate Director of Data Science</h3>
+              <span class="meta">2023 – 2025</span>
+            </div>
+            <div class="meta">Syneos Health (Advanced Analytics CoE)</div>
+            <ul>
+              <li>Directed DS function delivering custom solutions for pharma/biotech; scaled CoE with ~3× opp growth.</li>
+              <li>Built LLM/ML pipelines incl. agentic workflows to automate complex processes aiming 2× throughput.</li>
+              <li>Led study‑finish‑time risk prediction to improve delivery; partnered to enhance enrollment.</li>
+            </ul>
+          </article>
+
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Director of AI/ML</h3>
+              <span class="meta">2021 – 2023</span>
+            </div>
+            <div class="meta">Huckleberry Labs</div>
+            <ul>
+              <li>Built AI/ML org & platforms (CI/CD, IaC) enabling 2× dev velocity; cost‑optimized, extensible systems.</li>
+              <li>Scaled flagship product to 400k req/day (capacity: millions); improved retention >40%.</li>
+              <li>Launched KB search; set portfolio roadmap for AI division.</li>
+            </ul>
+          </article>
+
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Principal Data Scientist</h3>
+              <span class="meta">2021</span>
+            </div>
+            <div class="meta">Curate Insights</div>
+            <ul>
+              <li>Expanded services 1→3; led AI strategy; deployed cloud recommender for health plans.</li>
+            </ul>
+          </article>
+
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Lead / Senior Data Scientist</h3>
+              <span class="meta">2020 – 2021</span>
+            </div>
+            <div class="meta">Unioncrate</div>
+            <ul>
+              <li>Cut bad predictions 5× with time‑series clustering to route model strategies.</li>
+              <li>Reduced demand‑planning runtime from ~2 days to ~2 hours using cloud‑native pipelines.</li>
+            </ul>
+          </article>
+
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Data Scientist / AI Engineer</h3>
+              <span class="meta">2019 – 2020</span>
+            </div>
+            <div class="meta">Caserta (now McKinsey)</div>
+            <ul>
+              <li>Built production recommender for a fitness client; large‑scale web automation for K‑12 network.</li>
+            </ul>
+          </article>
+
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Data Scientist / Instructor of Medicine</h3>
+              <span class="meta">2018 – 2019</span>
+            </div>
+            <div class="meta">Albert Einstein College of Medicine</div>
+            <ul>
+              <li>CV for ARDS detection; NLP from radiology reports for JIT notifications; ops models to cut missed appointments.</li>
+            </ul>
+          </article>
+
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Associate Director (Data Science & Digital Health)</h3>
+              <span class="meta">2017 – 2018</span>
+            </div>
+            <div class="meta">Michael J. Fox Foundation</div>
+            <ul>
+              <li>Managed ~$5M in grants; led programs to identify disease‑progression markers.</li>
+            </ul>
+          </article>
+
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Engineer III (Postdoc)</h3>
+              <span class="meta">2013 – 2016</span>
+            </div>
+            <div class="meta">National Renewable Energy Laboratory (NREL)</div>
+            <ul>
+              <li>Statistical methods over 30k+ materials; supported ARPA‑E battery discovery initiatives.</li>
+            </ul>
+          </article>
+
+          <article class="card item">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+              <h3>Scientist III (Postdoc)</h3>
+              <span class="meta">2010 – 2013</span>
+            </div>
+            <div class="meta">Argonne National Laboratory / UChicago</div>
+            <ul>
+              <li>Developed modeling methods and materials prediction approaches.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects" class="alt">
+      <div class="container section-wrap">
+        <h2>Selected Projects</h2>
+        <div class="proj-grid">
+          <a class="card" href="#">
+            <h3 style="margin:0">Agentic Automation for Clinical Ops</h3>
+            <p style="margin:.4rem 0 0;color:#d5dbe1">LLM‑driven agentic workflows across multiple systems to disambiguate steps and double throughput targets.</p>
+            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>Agents • LLM • Automation</small></p>
+          </a>
+          <a class="card" href="#">
+            <h3 style="margin:0">High‑Scale ML Platform at Huckleberry</h3>
+            <p style="margin:.4rem 0 0;color:#d5dbe1">Cost‑optimized, extensible ML stack handling 400k req/day; CI/CD + IaC; retention lift >40%.</p>
+            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>MLOps • Platform • Scale</small></p>
+          </a>
+          <a class="card" href="#">
+            <h3 style="margin:0">Health Plan Recommender</h3>
+            <p style="margin:.4rem 0 0;color:#d5dbe1">Deployed cloud solution recommending plans; paved way for client’s DS division.</p>
+            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>Recommenders • Cloud • Healthcare</small></p>
+          </a>
+          <a class="card" href="#">
+            <h3 style="margin:0">ARDS CV & Radiology NLP</h3>
+            <p style="margin:.4rem 0 0;color:#d5dbe1">Computer vision classifier and NLP JIT notifications from free‑text reports to aid care delivery.</p>
+            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>CV • NLP • Healthcare</small></p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="skills">
+      <div class="container section-wrap">
+        <h2>Skills</h2>
+        <div class="skills-grid">
+          <div class="card">
+            <strong>Coding</strong>
+            <ul><li>Python</li><li>SQL</li><li>Bash</li></ul>
+          </div>
+          <div class="card">
+            <strong>ML/AI</strong>
+            <ul><li>LLMs/Agents</li><li>Standard ML</li><li>Time‑series</li><li>Recsys</li></ul>
+          </div>
+          <div class="card">
+            <strong>Systems</strong>
+            <ul><li>Ray</li><li>K8s</li><li>Git</li><li>MLflow</li></ul>
+          </div>
+          <div class="card">
+            <strong>Databases</strong>
+            <ul><li>Postgres/pgvector</li><li>BigQuery</li><li>ChromaDB</li><li>MongoDB</li></ul>
+          </div>
+          <div class="card">
+            <strong>MLOps</strong>
+            <ul><li>Pulumi/Terraform</li><li>Docker</li><li>CI/CD (CircleCI)</li><li>IaC</li></ul>
+          </div>
+          <div class="card">
+            <strong>Domains</strong>
+            <ul><li>Healthcare</li></li>SaaS<li>Pharma</li><li>Finance</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="alt">
+      <div class="container section-wrap">
+        <h2>Contact</h2>
+        <p style="color:#d7dce1">Open to board/advisory roles, founding teams, or senior leadership.</p>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:18px">
+          <a class="card" href="mailto:glen@ferguson76.com">Email</a>
+          <a class="card" href="https://www.linkedin.com/in/glenferguson/">LinkedIn</a>
+          <a class="card" href="https://github.com/gafergus">GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <span>© <span id="y"></span> Glen Ferguson</span>
+    </div>
+  </footer>
+  <script>document.getElementById('y').textContent = new Date().getFullYear()</script>
+</body>
+</html>
