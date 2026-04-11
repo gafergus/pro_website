@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SLT vs SETOL: Mathematical Formulation</title>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['$','$']],
+    displayMath: [['$$','$$']],
+    macros: {
+      R: '\\mathbb{R}',
+      E: '\\mathbb{E}',
+      KL: '\\mathrm{KL}',
+      tr: '\\mathrm{tr}',
+      rank: '\\mathrm{rank}',
+      ESD: '\\mathrm{ESD}',
+      PL: '\\mathrm{PL}',
+      ERG: '\\mathrm{ERG}',
+      RLCT: '\\mathrm{RLCT}'
+    }
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --heading: #e6edf3;
+    --accent: #58a6ff;
+    --accent2: #7ee787;
+    --accent3: #d2a8ff;
+    --dim: #8b949e;
+    --warn: #d29922;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { padding-top: 44px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Serif', Georgia, serif;
+    line-height: 1.7;
+    padding: 2rem 1.5rem;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  h1 {
+    color: var(--heading);
+    font-size: 1.6rem;
+    margin-bottom: 0.3rem;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    color: var(--dim);
+    font-size: 0.95rem;
+    margin-bottom: 2.5rem;
+    font-style: italic;
+  }
+  h2 {
+    color: var(--accent);
+    font-size: 1.15rem;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  h3 {
+    color: var(--accent2);
+    font-size: 1.05rem;
+    margin-top: 1.8rem;
+    margin-bottom: 0.8rem;
+  }
+  h4 {
+    color: var(--accent3);
+    font-size: 0.95rem;
+    margin-top: 1.4rem;
+    margin-bottom: 0.6rem;
+  }
+  p { margin-bottom: 1rem; }
+  .math-block {
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem;
+    margin: 1.2rem 0;
+    border-radius: 0 4px 4px 0;
+    overflow-x: auto;
+  }
+  .math-block.setol {
+    border-left-color: var(--accent2);
+  }
+  .math-block.bridge {
+    border-left-color: var(--accent3);
+  }
+  .math-block.divergence {
+    border-left-color: var(--warn);
+  }
+  .comparison {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  @media (max-width: 600px) {
+    .comparison { grid-template-columns: 1fr; }
+  }
+  .col {
+    background: var(--surface);
+    padding: 1rem;
+    border-radius: 4px;
+  }
+  .col.slt { border-top: 3px solid var(--accent); }
+  .col.setol { border-top: 3px solid var(--accent2); }
+  .col-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.6rem;
+    font-weight: bold;
+  }
+  .col.slt .col-label { color: var(--accent); }
+  .col.setol .col-label { color: var(--accent2); }
+  .note {
+    background: rgba(210, 169, 34, 0.1);
+    border: 1px solid rgba(210, 169, 34, 0.3);
+    padding: 0.8rem 1rem;
+    border-radius: 4px;
+    margin: 1.2rem 0;
+    font-size: 0.9rem;
+    color: var(--warn);
+  }
+  .separator {
+    border: none;
+    border-top: 1px dashed var(--border);
+    margin: 2.5rem 0;
+  }
+  mjx-container { overflow-x: auto; max-width: 100%; }
+</style>
+</head>
+<body>
+<div style="position:fixed;top:0;left:0;right:0;z-index:999;background:#0a0a0f;border-bottom:1px solid #1e1e2e;padding:8px 24px;display:flex;align-items:center;gap:16px;font-family:'Courier New',monospace">
+<a href="../index.html" style="color:#e94560;text-decoration:none;font-size:11px;letter-spacing:1px;font-weight:bold">&larr; AI WIKI</a>
+<span style="color:#2a2a40;font-size:10px">&bull;</span>
+<a href="https://github.com/gafergus/pro_website" style="color:#4a4a6a;text-decoration:none;font-size:10px" target="_blank">github</a>
+</div>
+
+<h1>SLT vs SETOL</h1>
+<p class="subtitle">Parallel mathematical formulations and the question of unification</p>
+
+<h2>1. Shared Setup</h2>
+
+<p>Consider a neural network $f_w: \R^d \to \R^k$ with parameters $w \in W \subseteq \R^p$, organized into $L$ layers with weight matrices $W_\ell \in \R^{N_\ell \times M_\ell}$, $\ell = 1, \ldots, L$.</p>
+
+<p>Training data drawn i.i.d. from true distribution $q(x, y)$. The empirical loss:</p>
+
+<div class="math-block">
+$$\hat{L}_n(w) = -\frac{1}{n} \sum_{i=1}^n \ln p(y_i \mid x_i, w)$$
+</div>
+
+<p>Both theories ask the same question: <em>what geometric properties of the parameter space determine generalization?</em> They answer from opposite directions.</p>
+
+<hr class="separator">
+
+<h2>2. Singular Learning Theory (SLT)</h2>
+
+<h3>2.1 The Fundamental Object: KL Divergence</h3>
+
+<p>Define the true parameter set as the fiber over the true distribution:</p>
+
+<div class="math-block">
+$$W_0 = \{ w \in W : p(y \mid x, w) = q(y \mid x) \text{ a.s.} \}$$
+</div>
+
+<p>The KL divergence from truth:</p>
+
+<div class="math-block">
+$$K(w) = \int q(x,y) \ln \frac{q(y \mid x)}{p(y \mid x, w)} \, dx \, dy$$
+</div>
+
+<p>$K(w) \geq 0$ with equality on $W_0$. For neural networks, $W_0$ is generically <em>singular</em>: it is not a manifold but an algebraic variety with non-trivial structure (cusps, self-intersections, degenerate directions).</p>
+
+<h3>2.2 Resolution of Singularities</h3>
+
+<p>By Hironaka's theorem, there exists a proper birational map $g: U \to W$ such that in local coordinates $u = (u_1, \ldots, u_p)$:</p>
+
+<div class="math-block">
+$$K(g(u)) = u_1^{2k_1} u_2^{2k_2} \cdots u_p^{2k_p} \cdot a(u)$$
+</div>
+
+<p>where $a(u) > 0$ is analytic and $k_j \in \Z_{\geq 0}$ are the resolution multiplicities. The Jacobian of $g$:</p>
+
+<div class="math-block">
+$$|g'(u)| = u_1^{h_1} u_2^{h_2} \cdots u_p^{h_p} \cdot b(u)$$
+</div>
+
+<p>with $b(u) > 0$ analytic and $h_j \in \Z_{\geq 0}$.</p>
+
+<h3>2.3 The RLCT (Real Log Canonical Threshold)</h3>
+
+<p>The RLCT $\lambda$ is defined as:</p>
+
+<div class="math-block">
+$$\lambda = \min_j \frac{h_j + 1}{2k_j}$$
+</div>
+
+<p>taken over all coordinate charts in the resolution. This determines the leading behavior of the state density:</p>
+
+<div class="math-block">
+$$\zeta(t) = \int_W t^{K(w)} \varphi(w) \, dw \sim C \cdot t^{\lambda} (\ln t)^{m-1} \quad \text{as } t \to \infty$$
+</div>
+
+<p>where $m$ is the multiplicity of $\lambda$ (the number of coordinate charts achieving the minimum) and $\varphi$ is the prior density.</p>
+
+<h3>2.4 Free Energy and Generalization</h3>
+
+<p>The Bayesian free energy (negative log marginal likelihood):</p>
+
+<div class="math-block">
+$$F_n = -\ln Z_n = -\ln \int_W \exp(-n \hat{L}_n(w)) \varphi(w) \, dw$$
+</div>
+
+<p>Watanabe's fundamental theorem:</p>
+
+<div class="math-block">
+$$\E[F_n] = nS + \lambda \ln n - (m-1) \ln \ln n + O(1)$$
+</div>
+
+<p>where $S = \E[-\ln q(y \mid x)]$ is the entropy of the true distribution. The generalization loss:</p>
+
+<div class="math-block">
+$$\E[G_n] = \E[\hat{L}_n] + \frac{\lambda}{n} + o(n^{-1})$$
+</div>
+
+<p>In regular models (full rank Fisher information), $\lambda = p/2$ and you recover BIC/AIC. In singular models (all practical neural networks), $\lambda \ll p/2$. The singularity structure compresses the effective dimensionality.</p>
+
+<h3>2.5 Per-Layer Structure in SLT</h3>
+
+<p>For a network $f = f_L \circ f_{L-1} \circ \cdots \circ f_1$, the singularities in $W_0$ arise from:</p>
+
+<div class="math-block">
+$$\rank(W_\ell) < \min(N_\ell, M_\ell)$$
+</div>
+
+<p>The RLCT decomposes (approximately, under independence assumptions) as contributions from each layer's singularity structure. For a single layer near a rank-$r$ singularity:</p>
+
+<div class="math-block">
+$$\lambda_\ell \approx \frac{r(N_\ell + M_\ell - r)}{2}$$
+</div>
+
+<p>which counts the effective degrees of freedom on the rank-$r$ submanifold. The total RLCT is bounded by $\lambda \leq \sum_\ell \lambda_\ell$, with equality when layers are independent.</p>
+
+<hr class="separator">
+
+<h2>3. SETOL (Semi-Empirical Theory of Learning)</h2>
+
+<h3>3.1 The Fundamental Object: Empirical Spectral Density</h3>
+
+<p>For layer $\ell$, form the correlation matrix $X_\ell = W_\ell^\top W_\ell \in \R^{M_\ell \times M_\ell}$ with eigenvalues $\{\lambda_i\}_{i=1}^{M_\ell}$. The empirical spectral density:</p>
+
+<div class="math-block setol">
+$$\rho_\ell^{emp}(\lambda) = \frac{1}{M_\ell} \sum_{i=1}^{M_\ell} \delta(\lambda - \lambda_i)$$
+</div>
+
+<p>HTSR theory posits that for well-trained layers, the tail of $\rho_\ell^{emp}$ follows a power law:</p>
+
+<div class="math-block setol">
+$$\rho_\ell^{emp}(\lambda) \sim \lambda^{-\alpha_\ell}, \quad \lambda > \lambda_{\min}$$
+</div>
+
+<p>with fitted exponent $\alpha_\ell \in (1, \infty)$.</p>
+
+<h3>3.2 The Student-Teacher Framework (Matrix-Generalized)</h3>
+
+<p>SETOL defines a generalization quality functional. Let $T = W_\ell$ be the "Teacher" (the actual trained layer) and $S$ be a random "Student" matrix. The overlap:</p>
+
+<div class="math-block setol">
+$$R = \frac{1}{N} S^\top T$$
+</div>
+
+<p>The layer quality is the Boltzmann-weighted average of the squared overlap:</p>
+
+<div class="math-block setol">
+$$\bar{Q}_\ell = \left\langle \frac{1}{M} \tr(R^\top R) \right\rangle_{S} = \left\langle \frac{1}{NM} \tr(T^\top S S^\top T) \right\rangle_{S}$$
+</div>
+
+<p>Evaluating this average requires integrating over the Student ensemble. SETOL uses the Harish-Chandra-Itzykson-Zuber (HCIZ) integral:</p>
+
+<div class="math-block setol">
+$$\int_{U(M)} \exp\left(\tr(A U B U^\dagger)\right) dU = C_{M} \cdot \frac{\det[\exp(a_i b_j)]_{i,j}}{\Delta(a) \Delta(b)}$$
+</div>
+
+<p>where $\Delta(a) = \prod_{i < j}(a_i - a_j)$ is the Vandermonde determinant and $\{a_i\}, \{b_j\}$ are eigenvalues of $A, B$.</p>
+
+<h3>3.3 The R-Transform and Layer Quality</h3>
+
+<p>The Stieltjes transform of $\rho_\ell^{emp}$:</p>
+
+<div class="math-block setol">
+$$G_\ell(z) = \int \frac{\rho_\ell^{emp}(\lambda)}{z - \lambda} d\lambda = \frac{1}{M_\ell} \tr(zI - X_\ell)^{-1}$$
+</div>
+
+<p>Define the Blue function $B_\ell(z) = G_\ell^{-1}(z)$ (functional inverse). The R-transform:</p>
+
+<div class="math-block setol">
+$$R_\ell(z) = B_\ell(z) - \frac{1}{z}$$
+</div>
+
+<p>SETOL expresses the layer quality as a functional of $R_\ell$:</p>
+
+<div class="math-block setol">
+$$\ln \bar{Q}_\ell = -\frac{1}{M_\ell} \sum_i \ln \tilde{\lambda}_i + \text{lower order}$$
+</div>
+
+<p>where $\{\tilde{\lambda}_i\}$ are the eigenvalues of the Effective Correlation Space (ECS), a transformed version of $X_\ell$.</p>
+
+<h3>3.4 The ERG Condition</h3>
+
+<p>The Exact Renormalization Group condition requires the ECS eigenvalues satisfy a volume-preserving (scale-invariant) constraint:</p>
+
+<div class="math-block setol">
+$$\ERG_\ell := \sum_i \ln \tilde{\lambda}_i = \ln \det \tilde{X}_\ell = 0$$
+</div>
+
+<p>This is equivalent to requiring $\det \tilde{X}_\ell = 1$, i.e., the transformation to the ECS preserves volume. When this condition holds simultaneously with $\alpha_\ell \approx 2$, the layer is at the RG fixed point. The model quality:</p>
+
+<div class="math-block setol">
+$$\ln \bar{Q}_{NN} = \sum_{\ell=1}^L \ln \bar{Q}_\ell$$
+</div>
+
+<h3>3.5 The HTSR Metrics as Approximations</h3>
+
+<p>Under empirically motivated approximations to $R_\ell(z)$:</p>
+
+<div class="math-block setol">
+$$\hat{\alpha}_\ell = \alpha_\ell \cdot \ln \left(\frac{\lambda_{\max}}{\lambda_{\min}}\right)_\ell$$
+</div>
+
+<p>This $\hat{\alpha}$ (alpha-hat) metric absorbs both the shape (power law exponent) and the scale (spectral range) into a single per-layer quality metric. Lower $\hat{\alpha}$ indicates better layer quality (more compression of correlations into the tail).</p>
+
+<hr class="separator">
+
+<h2>4. Side-by-Side Comparison</h2>
+
+<div class="comparison">
+<div class="col slt">
+<div class="col-label">SLT</div>
+<p><strong>Primary object:</strong><br>$K(w)$, the KL divergence field over parameter space</p>
+<p><strong>Key invariant:</strong><br>$\lambda$ (RLCT), from resolution of singularities of $K^{-1}(0)$</p>
+<p><strong>Measures:</strong><br>Effective dimensionality of the loss landscape near the true parameter set</p>
+<p><strong>Mathematical machinery:</strong><br>Algebraic geometry (Hironaka), Bayesian asymptotics</p>
+<p><strong>Access:</strong><br>Requires knowledge of $K(w)$, i.e., access to the true distribution or a proxy</p>
+</div>
+<div class="col setol">
+<div class="col-label">SETOL</div>
+<p><strong>Primary object:</strong><br>$\rho^{emp}(\lambda)$, the ESD of $W^\top W$ per layer</p>
+<p><strong>Key invariant:</strong><br>$\alpha$ (PL exponent) + ERG condition ($\det \tilde{X} = 1$)</p>
+<p><strong>Measures:</strong><br>Effective dimensionality of the learned correlations in spectral domain</p>
+<p><strong>Mathematical machinery:</strong><br>RMT (HCIZ integrals, R-transform), stat mech (ERG)</p>
+<p><strong>Access:</strong><br>Requires only the trained weight matrices (no data needed)</p>
+</div>
+</div>
+
+<hr class="separator">
+
+<h2>5. The Bridge: Where They Must Connect</h2>
+
+<h3>5.1 Both Measure Effective Dimensionality</h3>
+
+<p>The RLCT $\lambda$ counts effective parameters via the geometry of $K^{-1}(0)$. The power law exponent $\alpha$ counts effective degrees of freedom via the spectral tail. If these are measuring the same thing, there must be a map:</p>
+
+<div class="math-block bridge">
+$$\lambda_\ell = \Phi(\alpha_\ell, N_\ell, M_\ell)$$
+</div>
+
+<p>Candidate form, from dimensional analysis and the rank-deficiency formula for $\lambda_\ell$:</p>
+
+<div class="math-block bridge">
+$$\lambda_\ell \approx \frac{r_{eff}(\alpha_\ell)(N_\ell + M_\ell - r_{eff}(\alpha_\ell))}{2}$$
+</div>
+
+<p>where $r_{eff}(\alpha_\ell)$ is the effective rank determined by the spectral tail. A natural definition:</p>
+
+<div class="math-block bridge">
+$$r_{eff}(\alpha) = |\{i : \lambda_i > \lambda_{PL}^{min}\}| \cdot h(\alpha)$$
+</div>
+
+<p>where $h(\alpha)$ encodes how the power law exponent translates to effective rank. At $\alpha = 2$ (SETOL fixed point), this should yield the RLCT corresponding to the dominant singularity.</p>
+
+<h3>5.2 The Free Energy Connection</h3>
+
+<p>SLT free energy:</p>
+<div class="math-block bridge">
+$$F_n^{SLT} = nS + \lambda \ln n - (m-1)\ln\ln n + O(1)$$
+</div>
+
+<p>SETOL model quality (as log-likelihood proxy):</p>
+<div class="math-block bridge">
+$$\ln \bar{Q}_{NN} = \sum_\ell \ln \bar{Q}_\ell \approx -\sum_\ell \hat{\alpha}_\ell$$
+</div>
+
+<p>If these describe the same free energy, then at the $n \to \infty$ limit:</p>
+<div class="math-block bridge">
+$$\sum_\ell \hat{\alpha}_\ell \propto \lambda \ln n + \text{const}$$
+</div>
+
+<p>This implies $\hat{\alpha}$ should scale logarithmically with dataset size at fixed architecture, which is testable.</p>
+
+<h3>5.3 The RG Fixed Point as a Singularity Class</h3>
+
+<p>The SETOL condition $\alpha = 2$ with $\det \tilde{X} = 1$ specifies a universality class. In SLT language, this should correspond to a specific class of singularities where the RLCT takes a particular form. The $\alpha = 2$ exponent in RMT corresponds to the boundary between heavy-tailed and very heavy-tailed distributions. In the SLT framework, this boundary should correspond to a phase transition in the singularity type, where the dominant singularity shifts from one resolution chart to another.</p>
+
+<hr class="separator">
+
+<h2>6. Where They Diverge (Genuinely)</h2>
+
+<div class="math-block divergence">
+<strong>Locality vs. Globality</strong>
+</div>
+
+<p>SLT is fundamentally <em>local</em>: the RLCT is determined by the geometry of $K(w)$ in a neighborhood of $W_0$. Different basins of attraction can have different RLCTs. The theory says nothing about the global spectral structure of the weight matrices.</p>
+
+<p>SETOL is fundamentally <em>global</em>: the ESD captures the full distribution of eigenvalues, including both the signal (tail) and the noise (bulk). The power law fit integrates information across the entire spectrum.</p>
+
+<p>This means:</p>
+<p>1. SLT can distinguish between two parameter configurations with identical spectral densities but different local loss geometries. SETOL cannot.</p>
+<p>2. SETOL can diagnose model quality from weights alone, without any reference to the loss function or data distribution. SLT cannot (it requires $K(w)$, which depends on the true distribution).</p>
+
+<div class="math-block divergence">
+<strong>What Each Misses</strong>
+</div>
+
+<p>SLT ignores the spectral structure of the weights. Two weight matrices with identical $K(w)$ near $W_0$ but wildly different spectral densities are equivalent in SLT. This means SLT is blind to regularization effects that HTSR captures.</p>
+
+<p>SETOL ignores the loss landscape geometry. Two layers with identical ESDs but embedded in different networks (where the downstream loss landscape differs) are equivalent in SETOL. This means SETOL is blind to compositionality effects that SLT captures through the interaction of singularities across layers.</p>
+
+<hr class="separator">
+
+<h2>7. The Unification Conjecture</h2>
+
+<p>If a Hilbert-space-style unification exists, the unifying object is the <em>spectral measure on the Fisher-Rao manifold restricted to the support of SGD</em>. Formally:</p>
+
+<div class="math-block bridge">
+$$\mu_\ell(d\lambda) = \text{spectral measure of } \mathcal{I}_\ell(w^*) \text{ at the learned point } w^*$$
+</div>
+
+<p>where $\mathcal{I}_\ell$ is the per-layer Fisher information matrix:</p>
+
+<div class="math-block bridge">
+$$[\mathcal{I}_\ell]_{ij} = \E_{q}\left[\frac{\partial \ln p}{\partial w_{\ell,i}} \frac{\partial \ln p}{\partial w_{\ell,j}}\right]$$
+</div>
+
+<p>SLT accesses $\mu_\ell$ through the <em>zero structure</em> of $\mathcal{I}_\ell$ (where and how it degenerates $\to$ singularity type $\to$ RLCT).</p>
+
+<p>SETOL accesses $\mu_\ell$ through the <em>spectral structure</em> of $W_\ell^\top W_\ell$ (which is a proxy for $\mathcal{I}_\ell$ under specific distributional assumptions on the data).</p>
+
+<p>The conjecture: $W_\ell^\top W_\ell$ and $\mathcal{I}_\ell$ share the same spectral universality class when the layer is at the RG fixed point ($\alpha = 2$, ERG satisfied). In this regime, the RLCT is a function of $\alpha$ and the layer dimensions alone. Outside this regime, they decouple, and the two theories give independent information.</p>
+
+<div class="note">
+<strong>Testable prediction:</strong> Train identical architectures on the same data from multiple initializations. At convergence, compute both $\lambda_\ell$ (via the Hoogland-Lau estimator) and $\alpha_\ell$ (via WeightWatcher) per layer. If the unification conjecture holds, $\lambda_\ell = \Phi(\alpha_\ell, N_\ell, M_\ell)$ with small residual variance across runs. If it fails, the residual variance will be large, indicating independent information content.
+</div>
+
+</body>
+</html>

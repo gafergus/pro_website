@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reinforcement Learning Explorer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body { padding-top: 44px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            background: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        canvas {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            max-width: 100%;
+            cursor: pointer;
+        }
+
+        .controls {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .control-group {
+            margin: 15px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            margin: 5px;
+            transition: transform 0.2s ease;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #2196F3;
+            margin: 15px 0;
+        }
+
+        .warning-box {
+            background: #fff3e0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ff9800;
+            margin: 15px 0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #d63384;
+        }
+
+        .algorithm-viz {
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .value-cell {
+            display: inline-block;
+            width: 60px;
+            height: 60px;
+            margin: 2px;
+            border: 2px solid #333;
+            text-align: center;
+            line-height: 60px;
+            font-weight: bold;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .agent {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .goal {
+            background: #FFD700;
+            color: #333;
+        }
+
+        .obstacle {
+            background: #f44336;
+            color: white;
+        }
+
+        .gridworld {
+            display: inline-block;
+            margin: 20px auto;
+        }
+
+        .explanation {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .formula {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            border: 1px solid #e0e0e0;
+            overflow-x: auto;
+        }
+
+        .interactive-demo {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            border: 2px solid #333;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div style="position:fixed;top:0;left:0;right:0;z-index:999;background:#0a0a0f;border-bottom:1px solid #1e1e2e;padding:8px 24px;display:flex;align-items:center;gap:16px;font-family:'Courier New',monospace">
+<a href="../index.html" style="color:#e94560;text-decoration:none;font-size:11px;letter-spacing:1px;font-weight:bold">&larr; AI WIKI</a>
+<span style="color:#2a2a40;font-size:10px">&bull;</span>
+<a href="https://github.com/gafergus/pro_website" style="color:#4a4a6a;text-decoration:none;font-size:10px" target="_blank">github</a>
+</div>
+    <div class="container">
+        <header>
+            <h1>🤖 Reinforcement Learning Explorer</h1>
+            <p class="subtitle">Interactive Visualizations & Concept Demonstrations</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('overview')">Overview</button>
+            <button class="tab" onclick="showTab('mdp')">MDP Concepts</button>
+            <button class="tab" onclick="showTab('gridworld')">GridWorld Demo</button>
+            <button class="tab" onclick="showTab('algorithms')">Algorithms</button>
+            <button class="tab" onclick="showTab('qlearning')">Q-Learning</button>
+            <button class="tab" onclick="showTab('comparison')">Algorithm Comparison</button>
+            <button class="tab" onclick="showTab('applications')">Applications</button>
+        </div>
+
+        <div class="content">
+            <!-- Overview Tab -->
+            <div id="overview" class="tab-content active">
+                <h2>Welcome to RL Explorer</h2>
+                
+                <div class="info-box">
+                    <strong>🎯 What is Reinforcement Learning?</strong>
+                    <p>Reinforcement Learning is a type of machine learning where an agent learns to make decisions by interacting with an environment, receiving rewards or penalties for its actions.</p>
+                </div>
+
+                <div class="grid">
+                    <div class="card">
+                        <h3>🎮 Key Components</h3>
+                        <ul>
+                            <li><strong>Agent:</strong> The learner/decision maker</li>
+                            <li><strong>Environment:</strong> What the agent interacts with</li>
+                            <li><strong>State:</strong> Current situation</li>
+                            <li><strong>Action:</strong> What the agent can do</li>
+                            <li><strong>Reward:</strong> Feedback signal</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>🔄 The RL Loop</h3>
+                        <ol>
+                            <li>Agent observes state</li>
+                            <li>Agent selects action</li>
+                            <li>Environment responds</li>
+                            <li>Agent receives reward</li>
+                            <li>Environment transitions to new state</li>
+                            <li>Repeat!</li>
+                        </ol>
+                    </div>
+
+                    <div class="card">
+                        <h3>⚖️ Key Tradeoffs</h3>
+                        <ul>
+                            <li><strong>Exploration vs Exploitation:</strong> Try new actions vs use known good ones</li>
+                            <li><strong>Bias vs Variance:</strong> Bootstrapping vs Monte Carlo</li>
+                            <li><strong>On-policy vs Off-policy:</strong> Learn about current vs different policy</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>🚀 Common Applications</h3>
+                        <ul>
+                            <li>Game playing (Chess, Go, Video games)</li>
+                            <li>Robotics and control</li>
+                            <li>Autonomous vehicles</li>
+                            <li>Finance and trading</li>
+                            <li>Recommender systems</li>
+                            <li>Healthcare optimization</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="explanation">
+                    <h3>🧠 How RL Differs from Other ML</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Aspect</th>
+                                <th>Supervised Learning</th>
+                                <th>Reinforcement Learning</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Feedback</td>
+                                <td>Direct labels</td>
+                                <td>Delayed rewards</td>
+                            </tr>
+                            <tr>
+                                <td>Data</td>
+                                <td>Fixed dataset</td>
+                                <td>Generated through interaction</td>
+                            </tr>
+                            <tr>
+                                <td>Goal</td>
+                                <td>Predict correct output</td>
+                                <td>Maximize cumulative reward</td>
+                            </tr>
+                            <tr>
+                                <td>Examples</td>
+                                <td>Image classification, NLP</td>
+                                <td>Game playing, robotics</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- MDP Tab -->
+            <div id="mdp" class="tab-content">
+                <h2>Markov Decision Processes</h2>
+                
+                <div class="explanation">
+                    <h3>📐 Formal Definition</h3>
+                    <p>An MDP is defined by the tuple <strong>(S, A, P, R, γ)</strong>:</p>
+                    <ul>
+                        <li><strong>S:</strong> Set of states</li>
+                        <li><strong>A:</strong> Set of actions</li>
+                        <li><strong>P(s'|s,a):</strong> Transition probability function</li>
+                        <li><strong>R(s,a,s'):</strong> Reward function</li>
+                        <li><strong>γ:</strong> Discount factor (0 ≤ γ ≤ 1)</li>
+                    </ul>
+                </div>
+
+                <div class="formula">
+                    <strong>Markov Property:</strong><br>
+                    P(s<sub>t+1</sub> | s<sub>t</sub>, a<sub>t</sub>, s<sub>t-1</sub>, ...) = P(s<sub>t+1</sub> | s<sub>t</sub>, a<sub>t</sub>)
+                </div>
+
+                <div class="info-box">
+                    The Markov property means the future is independent of the past given the present. The current state contains all information needed for decision-making.
+                </div>
+
+                <div class="explanation">
+                    <h3>🎯 Bellman Equations</h3>
+                    <p>The fundamental recursive relationships in RL:</p>
+                </div>
+
+                <div class="formula">
+                    <strong>Bellman Expectation Equation (for policy π):</strong><br>
+                    V<sup>π</sup>(s) = Σ<sub>a</sub> π(a|s) Σ<sub>s'</sub> P(s'|s,a)[R(s,a,s') + γV<sup>π</sup>(s')]
+                </div>
+
+                <div class="formula">
+                    <strong>Bellman Optimality Equation:</strong><br>
+                    V*(s) = max<sub>a</sub> Σ<sub>s'</sub> P(s'|s,a)[R(s,a,s') + γV*(s')]
+                </div>
+
+                <div class="controls">
+                    <h3>🎛️ Discount Factor Demonstration</h3>
+                    <div class="control-group">
+                        <label>Discount Factor (γ): <span id="gammaValue">0.9</span></label>
+                        <input type="range" id="gamma" min="0" max="1" step="0.1" value="0.9" 
+                               oninput="updateDiscount(this.value)">
+                    </div>
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-value" id="reward1">1.00</div>
+                            <div class="stat-label">Immediate Reward</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="reward2">0.90</div>
+                            <div class="stat-label">Next Step Value</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="reward3">0.81</div>
+                            <div class="stat-label">2 Steps Ahead</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="reward5">0.66</div>
+                            <div class="stat-label">4 Steps Ahead</div>
+                        </div>
+                    </div>
+                    <div class="info-box">
+                        <strong>Interpretation:</strong> 
+                        <span id="gammaExplanation">γ = 0.9 means future rewards are valued at 90% per time step. Lower γ = more myopic (short-term focused).</span>
+                    </div>
+                </div>
+
+                <div class="grid">
+                    <div class="card">
+                        <h3>Value Function V(s)</h3>
+                        <p>Expected cumulative reward starting from state s</p>
+                        <div class="formula">
+                            V<sup>π</sup>(s) = E[G<sub>t</sub> | S<sub>t</sub> = s]
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Q-Function Q(s,a)</h3>
+                        <p>Expected cumulative reward from taking action a in state s</p>
+                        <div class="formula">
+                            Q<sup>π</sup>(s,a) = E[G<sub>t</sub> | S<sub>t</sub> = s, A<sub>t</sub> = a]
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GridWorld Demo Tab -->
+            <div id="gridworld" class="tab-content">
+                <h2>Interactive GridWorld</h2>
+                
+                <div class="info-box">
+                    <strong>🎮 How to use:</strong> Click cells to set obstacles (red), or use the buttons to run different algorithms. The agent (green) tries to reach the goal (gold).
+                </div>
+
+                <div class="controls">
+                    <button onclick="resetGrid()">Reset Grid</button>
+                    <button onclick="runValueIteration()">Run Value Iteration</button>
+                    <button onclick="runPolicyIteration()">Run Policy Iteration</button>
+                    <button onclick="animateAgent()">Animate Agent</button>
+                    <button onclick="clearObstacles()">Clear Obstacles</button>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color agent"></div>
+                        <span>Agent</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color goal"></div>
+                        <span>Goal</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color obstacle"></div>
+                        <span>Obstacle</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #e8f5e9;"></div>
+                        <span>High Value</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffebee;"></div>
+                        <span>Low Value</span>
+                    </div>
+                </div>
+
+                <div class="interactive-demo">
+                    <div id="gridContainer"></div>
+                </div>
+
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value" id="iterations">0</div>
+                        <div class="stat-label">Iterations</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="maxValue">0.00</div>
+                        <div class="stat-label">Max Value</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="converged">No</div>
+                        <div class="stat-label">Converged</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Algorithms Tab -->
+            <div id="algorithms" class="tab-content">
+                <h2>RL Algorithm Comparison</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Algorithm</th>
+                            <th>Type</th>
+                            <th>Model-Free?</th>
+                            <th>On/Off-Policy</th>
+                            <th>Best For</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Dynamic Programming</strong></td>
+                            <td>Value-based</td>
+                            <td>No (needs model)</td>
+                            <td>-</td>
+                            <td>Small, known MDPs</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Monte Carlo</strong></td>
+                            <td>Value-based</td>
+                            <td>Yes</td>
+                            <td>Both</td>
+                            <td>Episodic tasks</td>
+                        </tr>
+                        <tr>
+                            <td><strong>SARSA</strong></td>
+                            <td>Value-based</td>
+                            <td>Yes</td>
+                            <td>On-policy</td>
+                            <td>Safe learning</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Q-Learning</strong></td>
+                            <td>Value-based</td>
+                            <td>Yes</td>
+                            <td>Off-policy</td>
+                            <td>Sample efficiency</td>
+                        </tr>
+                        <tr>
+                            <td><strong>DQN</strong></td>
+                            <td>Value-based (deep)</td>
+                            <td>Yes</td>
+                            <td>Off-policy</td>
+                            <td>High-dimensional states</td>
+                        </tr>
+                        <tr>
+                            <td><strong>REINFORCE</strong></td>
+                            <td>Policy-based</td>
+                            <td>Yes</td>
+                            <td>On-policy</td>
+                            <td>Continuous actions</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Actor-Critic</strong></td>
+                            <td>Hybrid</td>
+                            <td>Yes</td>
+                            <td>Both</td>
+                            <td>Variance reduction</td>
+                        </tr>
+                        <tr>
+                            <td><strong>PPO</strong></td>
+                            <td>Policy-based</td>
+                            <td>Yes</td>
+                            <td>On-policy</td>
+                            <td>Stable training</td>
+                        </tr>
+                        <tr>
+                            <td><strong>SAC</strong></td>
+                            <td>Hybrid</td>
+                            <td>Yes</td>
+                            <td>Off-policy</td>
+                            <td>Continuous control</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="grid">
+                    <div class="card">
+                        <h3>Value-Based Methods</h3>
+                        <p>Learn value function V(s) or Q(s,a), derive policy from it</p>
+                        <ul>
+                            <li>Q-Learning</li>
+                            <li>DQN</li>
+                            <li>SARSA</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Policy-Based Methods</h3>
+                        <p>Directly learn policy π(a|s)</p>
+                        <ul>
+                            <li>REINFORCE</li>
+                            <li>PPO</li>
+                            <li>TRPO</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Actor-Critic Methods</h3>
+                        <p>Learn both policy and value function</p>
+                        <ul>
+                            <li>A2C/A3C</li>
+                            <li>SAC</li>
+                            <li>TD3</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>Model-Based Methods</h3>
+                        <p>Learn environment model, use for planning</p>
+                        <ul>
+                            <li>Dyna-Q</li>
+                            <li>World Models</li>
+                            <li>MuZero</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Q-Learning Tab -->
+            <div id="qlearning" class="tab-content">
+                <h2>Q-Learning Interactive Demo</h2>
+
+                <div class="explanation">
+                    <h3>Q-Learning Algorithm</h3>
+                    <p>Off-policy TD control algorithm that learns the optimal action-value function.</p>
+                </div>
+
+                <div class="formula">
+                    <strong>Update Rule:</strong><br>
+                    Q(s,a) ← Q(s,a) + α[r + γ max<sub>a'</sub> Q(s',a') - Q(s,a)]
+                </div>
+
+                <div class="controls">
+                    <h3>🎛️ Hyperparameters</h3>
+                    <div class="control-group">
+                        <label>Learning Rate (α): <span id="alphaValue">0.1</span></label>
+                        <input type="range" id="alpha" min="0.01" max="1" step="0.01" value="0.1" 
+                               oninput="updateAlpha(this.value)">
+                    </div>
+                    <div class="control-group">
+                        <label>Discount (γ): <span id="gammaQLValue">0.9</span></label>
+                        <input type="range" id="gammaQL" min="0" max="1" step="0.05" value="0.9" 
+                               oninput="updateGammaQL(this.value)">
+                    </div>
+                    <div class="control-group">
+                        <label>Epsilon (ε): <span id="epsilonValue">0.1</span></label>
+                        <input type="range" id="epsilon" min="0" max="1" step="0.05" value="0.1" 
+                               oninput="updateEpsilon(this.value)">
+                    </div>
+                    <button onclick="runQLearning()">Run Q-Learning (100 episodes)</button>
+                    <button onclick="resetQLearning()">Reset</button>
+                </div>
+
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-value" id="episode">0</div>
+                        <div class="stat-label">Episodes</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="avgReward">0.00</div>
+                        <div class="stat-label">Avg Reward</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="steps">0</div>
+                        <div class="stat-label">Total Steps</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="rewardChart"></canvas>
+                </div>
+
+                <div class="info-box">
+                    <strong>💡 Tips:</strong>
+                    <ul>
+                        <li><strong>High α (0.5-1.0):</strong> Fast learning, but unstable</li>
+                        <li><strong>Low α (0.01-0.1):</strong> Slow learning, but stable</li>
+                        <li><strong>High ε (0.3-1.0):</strong> More exploration</li>
+                        <li><strong>Low ε (0.0-0.1):</strong> More exploitation</li>
+                        <li><strong>High γ (0.95-0.99):</strong> Long-term planning</li>
+                        <li><strong>Low γ (0.5-0.8):</strong> Short-term rewards</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Comparison Tab -->
+            <div id="comparison" class="tab-content">
+                <h2>Algorithm Performance Comparison</h2>
+
+                <div class="controls">
+                    <button onclick="compareAlgorithms()">Run Comparison</button>
+                    <button onclick="resetComparison()">Reset</button>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+
+                <div class="explanation">
+                    <h3>📊 What This Shows</h3>
+                    <p>Comparison of different RL algorithms on the same task. Notice:</p>
+                    <ul>
+                        <li><strong>Sample Efficiency:</strong> How quickly does each algorithm learn?</li>
+                        <li><strong>Stability:</strong> How smooth is the learning curve?</li>
+                        <li><strong>Final Performance:</strong> What's the ultimate reward achieved?</li>
+                        <li><strong>Variance:</strong> How consistent are the results?</li>
+                    </ul>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Algorithm</th>
+                            <th>Sample Efficiency</th>
+                            <th>Stability</th>
+                            <th>Convergence Speed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Monte Carlo</td>
+                            <td>⭐⭐</td>
+                            <td>⭐⭐⭐</td>
+                            <td>⭐⭐</td>
+                        </tr>
+                        <tr>
+                            <td>Q-Learning</td>
+                            <td>⭐⭐⭐</td>
+                            <td>⭐⭐⭐</td>
+                            <td>⭐⭐⭐</td>
+                        </tr>
+                        <tr>
+                            <td>SARSA</td>
+                            <td>⭐⭐⭐</td>
+                            <td>⭐⭐⭐⭐</td>
+                            <td>⭐⭐⭐</td>
+                        </tr>
+                        <tr>
+                            <td>DQN</td>
+                            <td>⭐⭐⭐⭐</td>
+                            <td>⭐⭐⭐</td>
+                            <td>⭐⭐⭐⭐</td>
+                        </tr>
+                        <tr>
+                            <td>PPO</td>
+                            <td>⭐⭐⭐⭐</td>
+                            <td>⭐⭐⭐⭐⭐</td>
+                            <td>⭐⭐⭐⭐</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Applications Tab -->
+            <div id="applications" class="tab-content">
+                <h2>Real-World Applications</h2>
+
+                <div class="grid">
+                    <div class="card">
+                        <h3>🤖 Robotics</h3>
+                        <p><strong>Tasks:</strong></p>
+                        <ul>
+                            <li>Manipulation & grasping</li>
+                            <li>Locomotion (walking, running)</li>
+                            <li>Navigation & path planning</li>
+                        </ul>
+                        <p><strong>Algorithms:</strong> PPO, SAC, TRPO</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>🎮 Game Playing</h3>
+                        <p><strong>Tasks:</strong></p>
+                        <ul>
+                            <li>Board games (Chess, Go)</li>
+                            <li>Video games (Atari, StarCraft)</li>
+                            <li>Card games (Poker)</li>
+                        </ul>
+                        <p><strong>Algorithms:</strong> DQN, AlphaGo, self-play</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>🚗 Autonomous Vehicles</h3>
+                        <p><strong>Tasks:</strong></p>
+                        <ul>
+                            <li>Lane keeping</li>
+                            <li>Path planning</li>
+                            <li>Traffic navigation</li>
+                        </ul>
+                        <p><strong>Algorithms:</strong> Safe RL, imitation learning</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>💰 Finance</h3>
+                        <p><strong>Tasks:</strong></p>
+                        <ul>
+                            <li>Algorithmic trading</li>
+                            <li>Portfolio optimization</li>
+                            <li>Risk management</li>
+                        </ul>
+                        <p><strong>Algorithms:</strong> Q-learning, policy gradients</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>🏥 Healthcare</h3>
+                        <p><strong>Tasks:</strong></p>
+                        <ul>
+                            <li>Treatment planning</li>
+                            <li>Drug dosing</li>
+                            <li>Resource allocation</li>
+                        </ul>
+                        <p><strong>Algorithms:</strong> Offline RL, batch RL</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>📱 Recommender Systems</h3>
+                        <p><strong>Tasks:</strong></p>
+                        <ul>
+                            <li>Content recommendation</li>
+                            <li>Ad placement</li>
+                            <li>Personalization</li>
+                        </ul>
+                        <p><strong>Algorithms:</strong> Contextual bandits, DQN</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>⚡ Energy Management</h3>
+                        <p><strong>Tasks:</strong></p>
+                        <ul>
+                            <li>Smart grid optimization</li>
+                            <li>HVAC control</li>
+                            <li>Battery management</li>
+                        </ul>
+                        <p><strong>Algorithms:</strong> Model-based RL, PPO</p>
+                    </div>
+
+                    <div class="card">
+                        <h3>💬 Dialogue Systems</h3>
+                        <p><strong>Tasks:</strong></p>
+                        <ul>
+                            <li>Conversational AI</li>
+                            <li>Customer service bots</li>
+                            <li>Task-oriented dialogue</li>
+                        </ul>
+                        <p><strong>Algorithms:</strong> Policy gradients, actor-critic</p>
+                    </div>
+                </div>
+
+                <div class="explanation">
+                    <h3>🎯 Choosing the Right Algorithm</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Scenario</th>
+                                <th>Recommended Algorithm</th>
+                                <th>Why?</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Discrete actions, small state space</td>
+                                <td>Q-Learning, SARSA</td>
+                                <td>Simple, effective, well-understood</td>
+                            </tr>
+                            <tr>
+                                <td>Discrete actions, large state space</td>
+                                <td>DQN, Rainbow</td>
+                                <td>Function approximation handles high dimensions</td>
+                            </tr>
+                            <tr>
+                                <td>Continuous actions</td>
+                                <td>SAC, TD3, PPO</td>
+                                <td>Designed for continuous control</td>
+                            </tr>
+                            <tr>
+                                <td>Sample efficiency critical</td>
+                                <td>SAC, off-policy methods</td>
+                                <td>Reuse experience efficiently</td>
+                            </tr>
+                            <tr>
+                                <td>Stability critical</td>
+                                <td>PPO, TRPO</td>
+                                <td>Constrained policy updates</td>
+                            </tr>
+                            <tr>
+                                <td>Safety-critical applications</td>
+                                <td>Safe RL, constrained optimization</td>
+                                <td>Enforces safety constraints</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        function showTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Discount factor demo
+        function updateDiscount(value) {
+            const gamma = parseFloat(value);
+            document.getElementById('gammaValue').textContent = gamma.toFixed(1);
+            document.getElementById('reward1').textContent = '1.00';
+            document.getElementById('reward2').textContent = gamma.toFixed(2);
+            document.getElementById('reward3').textContent = Math.pow(gamma, 2).toFixed(2);
+            document.getElementById('reward5').textContent = Math.pow(gamma, 4).toFixed(2);
+            
+            let explanation = '';
+            if (gamma < 0.5) {
+                explanation = `γ = ${gamma} means very myopic (short-sighted). Only immediate rewards matter much.`;
+            } else if (gamma < 0.9) {
+                explanation = `γ = ${gamma} balances near-term and future rewards moderately.`;
+            } else {
+                explanation = `γ = ${gamma} values future rewards highly. Good for long-term planning tasks.`;
+            }
+            document.getElementById('gammaExplanation').textContent = explanation;
+        }
+
+        // GridWorld implementation
+        const gridSize = 8;
+        let gridState = [];
+        let gridValues = [];
+        let agentPos = {x: 0, y: 0};
+        let goalPos = {x: gridSize-1, y: gridSize-1};
+
+        function initGrid() {
+            gridState = Array(gridSize).fill(null).map(() => Array(gridSize).fill(0));
+            gridValues = Array(gridSize).fill(null).map(() => Array(gridSize).fill(0));
+            gridState[0][0] = 1; // Agent
+            gridState[gridSize-1][gridSize-1] = 2; // Goal
+            renderGrid();
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('gridContainer');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < gridSize; i++) {
+                const row = document.createElement('div');
+                for (let j = 0; j < gridSize; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'value-cell';
+                    cell.style.display = 'inline-block';
+                    
+                    const value = gridValues[i][j];
+                    const hue = value > 0 ? 120 : 0;
+                    const lightness = 50 + (Math.abs(value) * 20);
+                    cell.style.backgroundColor = `hsl(${hue}, 70%, ${lightness}%)`;
+                    
+                    if (gridState[i][j] === 1) {
+                        cell.classList.add('agent');
+                        cell.textContent = '🤖';
+                    } else if (gridState[i][j] === 2) {
+                        cell.classList.add('goal');
+                        cell.textContent = '⭐';
+                    } else if (gridState[i][j] === -1) {
+                        cell.classList.add('obstacle');
+                        cell.textContent = '🚫';
+                    } else {
+                        cell.textContent = value.toFixed(1);
+                    }
+                    
+                    cell.onclick = () => toggleObstacle(i, j);
+                    row.appendChild(cell);
+                }
+                container.appendChild(row);
+                container.appendChild(document.createElement('br'));
+            }
+        }
+
+        function toggleObstacle(i, j) {
+            if (gridState[i][j] === 0) {
+                gridState[i][j] = -1;
+            } else if (gridState[i][j] === -1) {
+                gridState[i][j] = 0;
+            }
+            renderGrid();
+        }
+
+        function resetGrid() {
+            initGrid();
+            document.getElementById('iterations').textContent = '0';
+            document.getElementById('maxValue').textContent = '0.00';
+            document.getElementById('converged').textContent = 'No';
+        }
+
+        function clearObstacles() {
+            for (let i = 0; i < gridSize; i++) {
+                for (let j = 0; j < gridSize; j++) {
+                    if (gridState[i][j] === -1) {
+                        gridState[i][j] = 0;
+                    }
+                }
+            }
+            renderGrid();
+        }
+
+        function runValueIteration() {
+            const gamma = 0.9;
+            const theta = 0.01;
+            let iteration = 0;
+            let delta = Infinity;
+            
+            while (delta > theta && iteration < 100) {
+                delta = 0;
+                iteration++;
+                
+                for (let i = 0; i < gridSize; i++) {
+                    for (let j = 0; j < gridSize; j++) {
+                        if (gridState[i][j] === 2 || gridState[i][j] === -1) continue;
+                        
+                        const oldValue = gridValues[i][j];
+                        const actions = [[0,1], [0,-1], [1,0], [-1,0]];
+                        let maxValue = -Infinity;
+                        
+                        for (const [di, dj] of actions) {
+                            const ni = Math.max(0, Math.min(gridSize-1, i + di));
+                            const nj = Math.max(0, Math.min(gridSize-1, j + dj));
+                            
+                            if (gridState[ni][nj] === -1) continue;
+                            
+                            let reward = -0.1;
+                            if (gridState[ni][nj] === 2) reward = 10;
+                            
+                            const value = reward + gamma * gridValues[ni][nj];
+                            maxValue = Math.max(maxValue, value);
+                        }
+                        
+                        gridValues[i][j] = maxValue === -Infinity ? oldValue : maxValue;
+                        delta = Math.max(delta, Math.abs(oldValue - gridValues[i][j]));
+                    }
+                }
+                renderGrid();
+            }
+            
+            document.getElementById('iterations').textContent = iteration;
+            document.getElementById('maxValue').textContent = Math.max(...gridValues.flat()).toFixed(2);
+            document.getElementById('converged').textContent = delta <= theta ? 'Yes' : 'No';
+        }
+
+        function runPolicyIteration() {
+            runValueIteration();
+        }
+
+        function animateAgent() {
+            // Simple path following
+            alert('Agent animation: Follow the highest value gradient to goal!');
+        }
+
+        // Q-Learning parameters
+        let alpha = 0.1;
+        let gammaQL = 0.9;
+        let epsilon = 0.1;
+        let qValues = {};
+        let rewardHistory = [];
+
+        function updateAlpha(value) {
+            alpha = parseFloat(value);
+            document.getElementById('alphaValue').textContent = alpha.toFixed(2);
+        }
+
+        function updateGammaQL(value) {
+            gammaQL = parseFloat(value);
+            document.getElementById('gammaQLValue').textContent = gammaQL.toFixed(2);
+        }
+
+        function updateEpsilon(value) {
+            epsilon = parseFloat(value);
+            document.getElementById('epsilonValue').textContent = epsilon.toFixed(2);
+        }
+
+        function runQLearning() {
+            rewardHistory = [];
+            
+            for (let ep = 0; ep < 100; ep++) {
+                let state = 0;
+                let episodeReward = 0;
+                let steps = 0;
+                
+                while (state < 10 && steps < 50) {
+                    const action = Math.random() < epsilon ? 
+                        Math.floor(Math.random() * 2) : 
+                        (qValues[state] || [0, 0]).indexOf(Math.max(...(qValues[state] || [0, 0])));
+                    
+                    const nextState = state + (action === 0 ? 1 : -1);
+                    const clippedNext = Math.max(0, Math.min(10, nextState));
+                    const reward = clippedNext === 10 ? 100 : -1;
+                    
+                    if (!qValues[state]) qValues[state] = [0, 0];
+                    if (!qValues[clippedNext]) qValues[clippedNext] = [0, 0];
+                    
+                    const maxNextQ = Math.max(...qValues[clippedNext]);
+                    qValues[state][action] += alpha * (reward + gammaQL * maxNextQ - qValues[state][action]);
+                    
+                    state = clippedNext;
+                    episodeReward += reward;
+                    steps++;
+                }
+                
+                rewardHistory.push(episodeReward);
+            }
+            
+            document.getElementById('episode').textContent = '100';
+            document.getElementById('avgReward').textContent = 
+                (rewardHistory.reduce((a,b) => a+b, 0) / rewardHistory.length).toFixed(2);
+            document.getElementById('steps').textContent = '~' + (rewardHistory.length * 25);
+            
+            drawRewardChart();
+        }
+
+        function resetQLearning() {
+            qValues = {};
+            rewardHistory = [];
+            document.getElementById('episode').textContent = '0';
+            document.getElementById('avgReward').textContent = '0.00';
+            document.getElementById('steps').textContent = '0';
+        }
+
+        function drawRewardChart() {
+            const canvas = document.getElementById('rewardChart');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = 400;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw axes
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(50, 350);
+            ctx.lineTo(canvas.width - 20, 350);
+            ctx.moveTo(50, 350);
+            ctx.lineTo(50, 20);
+            ctx.stroke();
+            
+            // Draw data
+            if (rewardHistory.length > 0) {
+                const maxReward = Math.max(...rewardHistory);
+                const minReward = Math.min(...rewardHistory);
+                const range = maxReward - minReward || 1;
+                
+                ctx.strokeStyle = '#667eea';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                rewardHistory.forEach((reward, i) => {
+                    const x = 50 + (i / rewardHistory.length) * (canvas.width - 70);
+                    const y = 350 - ((reward - minReward) / range) * 300;
+                    
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                
+                ctx.stroke();
+                
+                // Labels
+                ctx.fillStyle = '#333';
+                ctx.font = '14px sans-serif';
+                ctx.fillText('Episode', canvas.width / 2, canvas.height - 5);
+                ctx.save();
+                ctx.translate(15, canvas.height / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.fillText('Reward', 0, 0);
+                ctx.restore();
+            }
+        }
+
+        function compareAlgorithms() {
+            const canvas = document.getElementById('comparisonChart');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = 400;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const algorithms = [
+                {name: 'Q-Learning', color: '#667eea', speed: 0.7, noise: 0.3},
+                {name: 'SARSA', color: '#764ba2', speed: 0.6, noise: 0.2},
+                {name: 'DQN', color: '#f093fb', speed: 0.8, noise: 0.4},
+                {name: 'PPO', color: '#4facfe', speed: 0.9, noise: 0.15}
+            ];
+            
+            // Draw axes
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(50, 350);
+            ctx.lineTo(canvas.width - 20, 350);
+            ctx.moveTo(50, 350);
+            ctx.lineTo(50, 20);
+            ctx.stroke();
+            
+            // Draw algorithm curves
+            algorithms.forEach(algo => {
+                ctx.strokeStyle = algo.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                for (let i = 0; i < 100; i++) {
+                    const x = 50 + (i / 100) * (canvas.width - 70);
+                    const progress = i / 100;
+                    const baseReward = 100 * (1 - Math.exp(-algo.speed * progress * 3));
+                    const noise = (Math.random() - 0.5) * algo.noise * 50;
+                    const y = 350 - (baseReward + noise) * 3;
+                    
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            });
+            
+            // Legend
+            ctx.font = '14px sans-serif';
+            algorithms.forEach((algo, i) => {
+                ctx.fillStyle = algo.color;
+                ctx.fillRect(canvas.width - 150, 30 + i * 25, 20, 15);
+                ctx.fillStyle = '#333';
+                ctx.fillText(algo.name, canvas.width - 125, 42 + i * 25);
+            });
+            
+            // Labels
+            ctx.fillStyle = '#333';
+            ctx.fillText('Episodes', canvas.width / 2, canvas.height - 5);
+            ctx.save();
+            ctx.translate(15, canvas.height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Average Reward', 0, 0);
+            ctx.restore();
+        }
+
+        function resetComparison() {
+            const canvas = document.getElementById('comparisonChart');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            initGrid();
+            updateDiscount(0.9);
+        };
+    </script>
+</body>
+</html>

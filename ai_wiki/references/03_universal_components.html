@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Universal Components — Decoder-Only Transformers</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { padding-top: 44px; background: #0a0a0f; color: #c9d1d9; font-family: 'Courier New', monospace; min-height: 100vh; }
+  .container { max-width: 780px; margin: 0 auto; padding: 32px 24px; }
+  .header { margin-bottom: 32px; border-bottom: 1px solid #1e1e2e; padding-bottom: 20px; }
+  .header .sub { font-size: 10px; color: #6e7681; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; }
+  .header h1 { font-size: 22px; color: #fff; font-weight: bold; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 32px; flex-wrap: wrap; }
+  .tab { padding: 7px 14px; border-radius: 3px; cursor: pointer; border: 1px solid #1e1e2e; background: #111118; color: #6e7681; font-size: 11px; font-family: 'Courier New', monospace; letter-spacing: 0.5px; transition: all 0.15s; }
+  .section-title { font-size: 16px; font-weight: bold; margin-bottom: 24px; padding-bottom: 10px; border-bottom: 1px solid #1e1e2e; }
+  .block { margin-bottom: 36px; }
+  .block-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 10px; }
+  .prose { font-size: 12.5px; line-height: 1.9; color: #c9d1d9; }
+  .prose p { margin-bottom: 14px; }
+  .prose p:last-child { margin-bottom: 0; }
+  .diagram-wrap { background: #0d1117; border: 1px solid #1e1e2e; border-radius: 4px; padding: 20px; margin: 20px 0; }
+  .diagram-caption { font-size: 10px; color: #6e7681; margin-top: 10px; text-align: center; letter-spacing: 0.5px; }
+</style>
+</head>
+<body>
+<div style="position:fixed;top:0;left:0;right:0;z-index:999;background:#0a0a0f;border-bottom:1px solid #1e1e2e;padding:8px 24px;display:flex;align-items:center;gap:16px;font-family:'Courier New',monospace">
+<a href="../index.html" style="color:#e94560;text-decoration:none;font-size:11px;letter-spacing:1px;font-weight:bold">&larr; AI WIKI</a>
+<span style="color:#2a2a40;font-size:10px">&bull;</span>
+<a href="https://github.com/gafergus/pro_website" style="color:#4a4a6a;text-decoration:none;font-size:10px" target="_blank">github</a>
+</div>
+<div class="container">
+  <div class="header">
+    <div class="sub">Decoder-Only LLM — Pre-training Architecture</div>
+    <h1>Universal Components</h1>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+const C = {
+  blue:"#60a5fa", green:"#4ade80", pink:"#f472b6",
+  yellow:"#facc15", muted:"#4a4a6a", text:"#c9d1d9", dim:"#6e7681"
+};
+
+function svg(viewBox, inner) {
+  return `<svg viewBox="${viewBox}" width="100%" style="font-family:monospace;display:block;">${inner}</svg>`;
+}
+function rect(x,y,w,h,stroke,fill="#0d1117",sw=1,rx=3) {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+}
+function txt(x,y,t,fill,size=12,anchor="middle",weight="normal") {
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="${weight}" font-family="monospace">${t}</text>`;
+}
+function ln(x1,y1,x2,y2,col=C.muted,sw=1.5,dash="") {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}" ${dash?`stroke-dasharray="${dash}"`:""}/>`;
+}
+function arr(x1,y1,x2,y2,col=C.muted) {
+  const id=`a${Math.random().toString(36).slice(2,7)}`;
+  return `<defs><marker id="${id}" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="${col}"/></marker></defs><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.5" marker-end="url(#${id})"/>`;
+}
+
+function diagTokensToQKV() {
+  let s="";
+  ["\u03091","\u03092","\u03093"].forEach((t,i)=>{
+    s+=rect(20+i*140,10,100,28,C.blue);s+=txt(70+i*140,29,["x\u2081","x\u2082","x\u2083"][i],C.blue,13);
+  });
+  ["Q","K","V"].forEach((lbl,row)=>{
+    [0,1,2].forEach(col=>{
+      s+=ln(70+col*140,38,70+col*140,78+row*44,C.muted,1,row>0?"4,3":"");
+      s+=rect(20+col*140,78+row*44,100,26,C.blue,"#111118",0.9);
+      s+=txt(70+col*140,95+row*44,lbl+(col+1),C.text,12);
+    });
+  });
+  return svg("0 0 440 220",s);
+}
+function diagCausalMask() {
+  const n=4,sz=38,ox=60,oy=10;let s="";
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const ok=c<=r;
+    s+=rect(ox+c*sz,oy+r*sz,sz,sz,C.muted,ok?"#1a2a1a":"#1a1a1a",0.5);
+    s+=txt(ox+c*sz+sz/2,oy+r*sz+sz/2+5,ok?"1":"0",ok?C.green:C.muted,12);
+  }
+  for(let i=0;i<n;i++){s+=txt(ox+i*sz+sz/2,oy-6,`t${i+1}`,C.dim,10);s+=txt(ox-8,oy+i*sz+sz/2+5,`t${i+1}`,C.dim,10,"end");}
+  s+=txt(ox+n*sz/2,oy+n*sz+18,"Each row = which tokens this position can attend to",C.dim,10);
+  return svg("0 0 340 185",s);
+}
+function diagAttentionScore() {
+  let s="";
+  s+=rect(10,10,80,26,C.blue);s+=txt(50,27,"Q",C.blue,13);
+  s+=rect(10,55,80,26,C.blue);s+=txt(50,72,"K\u1D40",C.blue,13);
+  s+=arr(90,23,140,40);s+=arr(90,68,140,52);
+  s+=rect(140,34,90,26,C.muted,"#111118");s+=txt(185,51,"QK\u1D40",C.text,12);
+  s+=arr(230,47,276,47);
+  s+=rect(276,34,110,26,C.yellow,"#111820");s+=txt(331,51,"\u00F7 \u221Ad\u2096",C.yellow,12);
+  s+=arr(386,47,430,47);
+  s+=rect(430,34,110,26,C.green,"#111820");s+=txt(485,51,"softmax",C.green,12);
+  s+=arr(540,47,584,47);
+  s+=rect(10,105,80,26,C.blue);s+=txt(50,122,"V",C.blue,13);
+  s+=arr(90,118,584,64,C.muted);
+  s+=rect(584,34,90,56,C.pink,"#1a1020");s+=txt(629,66,"Output",C.pink,12);
+  return svg("0 0 690 140",s);
+}
+function diagFFN() {
+  const steps=[
+    {l:"x  [d_model]",c:C.green,y:0,w:160},
+    {l:"W\u2081x + b\u2081  \u2192  [4\u00B7d_model]",c:C.text,y:60,w:260},
+    {l:"Activation  (SwiGLU / GELU)",c:C.yellow,y:120,w:280},
+    {l:"W\u2082h + b\u2082  \u2192  [d_model]",c:C.text,y:180,w:260},
+    {l:"y  [d_model]",c:C.green,y:240,w:160},
+  ];
+  let s="";
+  steps.forEach((st,i)=>{
+    if(i>0)s+=arr(220,steps[i-1].y+28,220,st.y);
+    s+=rect(220-st.w/2,st.y,st.w,28,st.c,"#0d1117",i===0||i===4?1.5:1);
+    s+=txt(220,st.y+18,st.l,st.c,12);
+  });
+  s+=txt(10,74,"expand",C.dim,10,"start");s+=txt(10,194,"contract",C.dim,10,"start");
+  return svg("0 0 440 275",s);
+}
+function diagSwiGLU() {
+  let s="";
+  s+=rect(160,10,120,26,C.green,"#0d1117");s+=txt(220,27,"x",C.green,13);
+  s+=ln(220,36,220,58,C.muted);s+=ln(220,58,110,58,C.muted);s+=ln(220,58,330,58,C.muted);
+  s+=arr(110,58,110,80);s+=arr(330,58,330,80);
+  s+=rect(30,80,160,26,C.text,"#0d1117");s+=txt(110,97,"W\u2081x (gate path)",C.text,11);
+  s+=rect(250,80,160,26,C.text,"#0d1117");s+=txt(330,97,"W\u2083x (value path)",C.text,11);
+  s+=arr(110,106,110,130);
+  s+=rect(30,130,160,26,C.yellow,"#111820");s+=txt(110,147,"Swish(\u00B7)",C.yellow,11);
+  s+=arr(110,156,180,178);s+=arr(330,106,260,178);
+  s+=rect(150,178,140,26,C.pink,"#1a0e1a");s+=txt(220,195,"\u2297  elementwise",C.pink,11);
+  s+=arr(220,204,220,224);
+  s+=rect(150,224,140,26,C.text,"#0d1117");s+=txt(220,241,"W\u2082 \u00B7 result",C.text,11);
+  return svg("0 0 440 265",s);
+}
+function diagResidualStream() {
+  const labels=["Embed","Attn 0","FFN 0","Attn 1","FFN 1","...","Attn N","FFN N","Unembed"];
+  const bw=72,bh=28,startX=10,y=50;let s="",cx=startX;
+  labels.forEach((lbl,i)=>{
+    const col=lbl.startsWith("Attn")?C.blue:lbl.startsWith("FFN")?C.green:lbl==="..."?C.muted:C.pink;
+    if(i>0){s+=ln(cx,y+bh/2,cx+10,y+bh/2,C.muted,1.5);cx+=10;}
+    s+=rect(cx,y,bw,bh,col,"#0d1117",1);s+=txt(cx+bw/2,y+bh/2+4,lbl,col,10);cx+=bw;
+  });
+  const tw=cx;
+  s+=txt(tw/2,16,"residual stream  \u2192",C.dim,10);
+  s+=ln(startX,y+bh/2,startX,y+bh+24,C.pink,1,"3,3");
+  s+=ln(startX,y+bh+24,tw-2,y+bh+24,C.pink,1,"3,3");
+  s+=ln(tw-2,y+bh/2,tw-2,y+bh+24,C.pink,1,"3,3");
+  s+=txt(tw/2,y+bh+40,"identity path persists through all layers",C.dim,10);
+  return svg(`0 0 ${cx+10} 110`,s);
+}
+function diagLayerNorm() {
+  const steps=[
+    {l:"x  [d_model]",c:C.yellow,y:0,w:150},
+    {l:"\u03BC = mean(x),  \u03C3\u00B2 = var(x)",c:C.text,y:60,w:260,note:"over d_model"},
+    {l:"x\u0302 = (x \u2212 \u03BC) / sqrt(\u03C3\u00B2+\u03B5)",c:C.text,y:118,w:268},
+    {l:"\u03B3 \u00B7 x\u0302 + \u03B2",c:C.yellow,y:178,w:150,note:"learned params"},
+    {l:"y  [d_model]",c:C.yellow,y:238,w:150},
+  ];
+  let s="";
+  steps.forEach((st,i)=>{
+    if(i>0)s+=arr(220,steps[i-1].y+28,220,st.y);
+    s+=rect(220-st.w/2,st.y,st.w,28,st.c,"#0d1117",i===0||i===3||i===4?1.5:0.9);
+    s+=txt(220,st.y+18,st.l,st.c,12);
+    if(st.note)s+=txt(220+st.w/2+10,st.y+18,st.note,C.dim,10,"start");
+  });
+  s+=`<rect x="16" y="112" width="110" height="50" rx="3" fill="#100a00" stroke="${C.yellow}" stroke-width="0.8" stroke-dasharray="4,3" opacity="0.85"/>`;
+  s+=txt(71,132,"RMSNorm",C.dim,10);s+=txt(71,146,"skips mean-center",C.dim,9);s+=txt(71,158,"LLaMA / Mistral",C.dim,9);
+  return svg("0 0 440 272",s);
+}
+function diagPreVsPost() {
+  let s="";
+  s+=txt(80,12,"Pre-Norm (modern)",C.blue,11);
+  s+=rect(30,20,100,24,C.pink,"#0d1117");s+=txt(80,36,"x",C.pink,12);
+  s+=ln(80,44,80,60,C.muted,1);s+=ln(30,32,10,32,C.muted,1);s+=ln(10,32,10,120,C.muted,1);s+=ln(10,120,30,120,C.muted,1);
+  s+=rect(20,60,120,24,C.yellow,"#111820");s+=txt(80,76,"LayerNorm",C.yellow,11);
+  s+=ln(80,84,80,100,C.muted,1);s+=rect(20,100,120,24,C.blue,"#0d1117");s+=txt(80,116,"f(x)",C.blue,11);
+  s+=ln(80,124,80,135,C.muted,1);s+=rect(30,120,100,24,C.muted,"#111118");s+=txt(80,136,"+ (sum)",C.text,11);
+  s+=txt(300,12,"Post-Norm (original)",C.dim,11);
+  s+=rect(250,20,100,24,C.pink,"#0d1117");s+=txt(300,36,"x",C.pink,12);
+  s+=ln(300,44,300,60,C.muted,1);s+=ln(250,32,230,32,C.muted,1);s+=ln(230,32,230,128,C.muted,1);s+=ln(230,128,250,128,C.muted,1);
+  s+=rect(240,60,120,24,C.blue,"#0d1117");s+=txt(300,76,"f(x)",C.blue,11);
+  s+=ln(300,84,300,108,C.muted,1);s+=rect(250,120,100,24,C.muted,"#111118");s+=txt(300,136,"+ (sum)",C.text,11);
+  s+=ln(300,144,300,160,C.muted,1);s+=rect(240,160,120,24,C.yellow,"#111820");s+=txt(300,176,"LayerNorm",C.yellow,11);
+  return svg("0 0 440 190",s);
+}
+
+const sections = [
+  {
+    id:"attention", label:"Causal Self-Attention", color:C.blue,
+    blocks:[
+      {label:"What it does", prose:`Every token position produces three vectors from the same input: a Query (what am I looking for), a Key (what do I offer), and a Value (what I actually pass forward). These come from learned linear projections of the residual stream.`},
+      {label:"Q, K, V projections", diagram:diagTokensToQKV, caption:"Each input token independently projects into Q, K, V space via weight matrices W_Q, W_K, W_V"},
+      {label:"Attention score", prose:`The raw score between positions i and j is the dot product of Qᵢ and Kⱼ, scaled by the square root of the key dimension to keep gradients from vanishing in softmax saturation.`},
+      {label:"Score computation", diagram:diagAttentionScore, caption:"Scores computed, scaled, masked, softmaxed, then used to weight V"},
+      {label:"The causal mask", prose:`Before softmax, all upper-triangular entries are set to -∞. This forces those weights to zero after softmax. Token i can only aggregate information from positions 0 through i. This single constraint is what makes the architecture decoder-only. During pretraining, every position in a sequence is supervised simultaneously, each attending only leftward.`},
+      {label:"Causal mask matrix (4 tokens)", diagram:diagCausalMask, caption:"Green cells are permitted. Token 1 sees only itself. Token 4 sees all prior tokens."},
+      {label:"Multi-head", prose:`The full operation runs H times in parallel, each head operating in a lower-dimensional subspace (d_model / H). Each head learns to attend to different relational patterns. Outputs are concatenated and projected back to d_model. No parameters are shared across heads.`},
+    ]
+  },
+  {
+    id:"ffn", label:"Feedforward Network", color:C.green,
+    blocks:[
+      {label:"What it does", prose:`The FFN is applied to each token position independently with identical weights. It does not move information between positions. That is entirely attention's job. Think of it as per-token computation after attention has decided what to mix.`},
+      {label:"Expand-activate-contract", diagram:diagFFN, caption:"Standard two-layer FFN. The 4x expansion is where representational capacity lives."},
+      {label:"Why 4x expansion", prose:`The inner dimension is conventionally set to 4 * d_model. This ratio is empirical but consistent across GPT-2, GPT-3, and most follow-on models. The expansion gives the network room to represent a large number of features before contracting back. The FFN accounts for roughly 2/3 of non-embedding parameters in a standard transformer.`},
+      {label:"SwiGLU", prose:`Most modern models (LLaMA, Mistral, PaLM, Gemma) replace the two-matrix FFN with SwiGLU. It runs two parallel first projections instead of one, applies Swish to one, multiplies them elementwise as a gate, then applies the second projection. Three weight matrices instead of two. Empirically better loss at matched parameter count.`},
+      {label:"SwiGLU structure", diagram:diagSwiGLU, caption:"The gate path controls which features from the value path propagate forward."},
+      {label:"FFN as memory", prose:`Geva et al. (2021) showed that the FFN layers function as key-value memories. The first weight matrix acts as keys, pattern-matching against the input. The activation function gates matches. The second weight matrix acts as values, writing the retrieved content back to the residual stream. This framing predicts which neurons activate for which token types, and the predictions hold up empirically.`},
+    ]
+  },
+  {
+    id:"residual", label:"Residual Connections", color:C.pink,
+    blocks:[
+      {label:"The formula", prose:`Every sublayer (attention or FFN) computes x + f(x). The sublayer learns a residual delta, not a full transformation of its input. This is not a gradient engineering trick bolted on for stability. It is the architectural substrate that makes the transformer interpretable as a system.`},
+      {label:"The residual stream", diagram:diagResidualStream, caption:"Each layer reads from and writes additively to a shared stream. Nothing is overwritten."},
+      {label:"Working memory framing", prose:`The residual stream is a shared communication channel that persists across the entire depth of the network. Attention layers and FFN layers both read from it and write back to it additively. Early-layer representations are never destroyed. They remain in the stream for later layers to use, ignore, or compose with.\n\nElhage et al. (2021, A Mathematical Framework for Transformer Circuits) showed that information is stored in approximately orthogonal subspaces of the residual stream, with different components responsible for different subspaces. Circuits across layers communicate by writing to and reading from these subspaces.`},
+      {label:"Gradient flow", prose:`The identity path in the residual connection provides a direct gradient highway back to early layers. Gradient does not need to pass through every sublayer's Jacobian to reach the embedding layer. Without this, training transformers beyond roughly 12 layers was unstable. Pre-norm compounds this further by normalizing the input to each sublayer independently of stream magnitude.`},
+    ]
+  },
+  {
+    id:"layernorm", label:"Layer Normalization", color:C.yellow,
+    blocks:[
+      {label:"What it does", prose:`LayerNorm normalizes across the feature dimension (d_model) for each token position independently. This is the critical distinction from BatchNorm, which normalizes across the batch. Batch statistics are unavailable or unreliable for variable-length sequences and autoregressive generation, so LayerNorm is the only viable choice here.`},
+      {label:"The computation", diagram:diagLayerNorm, caption:"Normalize over d_model per token. γ and β restore representational range after centering."},
+      {label:"Why it's needed", prose:`Without normalization, the residual stream accumulates magnitude as you go deeper. Sublayer inputs grow large, pushing activations into saturation or explosion. LayerNorm forces the input to each sublayer into a controlled distribution at every layer, regardless of how the stream has grown. This makes deep models trainable.\n\nγ and β are learned per-feature scale and shift. After normalization collapses the distribution, they give the network back the ability to represent a range of scales and offsets. Small parameter count, critical function.`},
+      {label:"RMSNorm", prose:`LLaMA, Mistral, and Gemma use RMSNorm instead of LayerNorm. It drops the mean-centering step entirely, computing only the root mean square for normalization. The mean-centering term turns out to be empirically redundant in most settings. RMSNorm is simpler, cheaper to compute, and now the practical default for new architectures.`},
+      {label:"Pre-norm vs post-norm", diagram:diagPreVsPost, caption:"Pre-norm normalizes inside the residual branch. Post-norm normalizes the summed output. Pre-norm is now universal."},
+      {label:"Why placement matters", prose:`Post-norm is the original Vaswani et al. formulation. The sublayer output is added to the residual stream first, then normalized. This means the residual path passes through LayerNorm, which disrupts the identity gradient highway. Training post-norm models at scale requires careful learning rate warmup and is fragile.\n\nPre-norm applies LayerNorm before f, inside the residual branch. The identity path bypasses normalization entirely. Gradients flow cleanly to early layers. This is why every serious modern model uses pre-norm.`},
+    ]
+  }
+];
+
+let active = "attention";
+
+function render() {
+  const tabsEl = document.getElementById("tabs");
+  tabsEl.innerHTML = "";
+  sections.forEach(s => {
+    const btn = document.createElement("button");
+    btn.className = "tab";
+    btn.textContent = s.label;
+    btn.style.border = `1px solid ${active===s.id ? s.color : "#1e1e2e"}`;
+    btn.style.background = active===s.id ? s.color+"22" : "#111118";
+    btn.style.color = active===s.id ? s.color : "#6e7681";
+    btn.onclick = () => { active = s.id; render(); };
+    tabsEl.appendChild(btn);
+  });
+
+  const sec = sections.find(x => x.id === active);
+  const contentEl = document.getElementById("content");
+  contentEl.innerHTML = `<div class="section-title" style="color:${sec.color}">${sec.label}</div>`;
+
+  sec.blocks.forEach(block => {
+    const div = document.createElement("div");
+    div.className = "block";
+    let html = `<div class="block-label" style="color:${sec.color}">${block.label}</div>`;
+    if (block.prose) {
+      html += `<div class="prose">${block.prose.split("\n\n").map(p=>`<p>${p}</p>`).join("")}</div>`;
+    }
+    if (block.diagram) {
+      html += `<div class="diagram-wrap">${block.diagram()}<div class="diagram-caption">${block.caption}</div></div>`;
+    }
+    div.innerHTML = html;
+    contentEl.appendChild(div);
+  });
+}
+
+render();
+</script>
+</body>
+</html>

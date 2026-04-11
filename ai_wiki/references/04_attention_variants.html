@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attention Variants — Decoder-Only Transformers</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { padding-top: 44px; background: #0a0a0f; color: #c9d1d9; font-family: 'Courier New', monospace; min-height: 100vh; }
+  .container { max-width: 780px; margin: 0 auto; padding: 32px 24px; }
+  .header { margin-bottom: 32px; border-bottom: 1px solid #1e1e2e; padding-bottom: 20px; }
+  .header .sub { font-size: 10px; color: #6e7681; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; }
+  .header h1 { font-size: 22px; color: #fff; font-weight: bold; }
+  .section-title { font-size: 16px; font-weight: bold; margin-bottom: 24px; padding-bottom: 10px; border-bottom: 1px solid #1e1e2e; }
+  .block { margin-bottom: 36px; }
+  .block-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 10px; }
+  .prose { font-size: 12.5px; line-height: 1.9; color: #c9d1d9; }
+  .prose p { margin-bottom: 14px; }
+  .prose p:last-child { margin-bottom: 0; }
+  .diagram-wrap { background: #0d1117; border: 1px solid #1e1e2e; border-radius: 4px; padding: 20px; margin: 20px 0; }
+  .diagram-caption { font-size: 10px; color: #6e7681; margin-top: 10px; text-align: center; letter-spacing: 0.5px; }
+  .source { font-size: 10px; color: #4a4a6a; margin-top: 40px; padding-top: 16px; border-top: 1px solid #1e1e2e; }
+  .source a { color: #4a4a6a; }
+</style>
+</head>
+<body>
+<div style="position:fixed;top:0;left:0;right:0;z-index:999;background:#0a0a0f;border-bottom:1px solid #1e1e2e;padding:8px 24px;display:flex;align-items:center;gap:16px;font-family:'Courier New',monospace">
+<a href="../index.html" style="color:#e94560;text-decoration:none;font-size:11px;letter-spacing:1px;font-weight:bold">&larr; AI WIKI</a>
+<span style="color:#2a2a40;font-size:10px">&bull;</span>
+<a href="https://github.com/gafergus/pro_website" style="color:#4a4a6a;text-decoration:none;font-size:10px" target="_blank">github</a>
+</div>
+<div class="container">
+  <div class="header">
+    <div class="sub">Decoder-Only LLM — Attention Architecture</div>
+    <h1>Attention Variants</h1>
+  </div>
+  <div id="content"></div>
+  <div class="source">
+    Source: Raschka, S. (2026). A Visual Guide to Attention Variants in Modern LLMs. Ahead of AI.<br>
+    <a href="https://magazine.sebastianraschka.com/p/visual-attention-variants" target="_blank">https://magazine.sebastianraschka.com/p/visual-attention-variants</a>
+  </div>
+</div>
+
+<script>
+const C = {
+  blue:"#60a5fa", green:"#4ade80", pink:"#f472b6",
+  yellow:"#facc15", orange:"#fb923c", muted:"#4a4a6a",
+  text:"#c9d1d9", dim:"#6e7681"
+};
+
+function svg(viewBox, inner) {
+  return `<svg viewBox="${viewBox}" width="100%" style="font-family:monospace;display:block;">${inner}</svg>`;
+}
+function rect(x,y,w,h,stroke,fill="#0d1117",sw=1,rx=3) {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+}
+function txt(x,y,t,fill,size=12,anchor="middle",weight="normal") {
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="${weight}" font-family="monospace">${t}</text>`;
+}
+function ln(x1,y1,x2,y2,col=C.muted,sw=1.5,dash="") {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}" ${dash?`stroke-dasharray="${dash}"`:""}/>`;
+}
+function arr(x1,y1,x2,y2,col=C.muted) {
+  const id=`a${Math.random().toString(36).slice(2,7)}`;
+  return `<defs><marker id="${id}" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="${col}"/></marker></defs><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.5" marker-end="url(#${id})"/>`;
+}
+
+function headRow(x,y,n,color,label) {
+  let s=txt(x-8,y+18,label,C.dim,9,"end");
+  for(let i=0;i<n;i++) s+=rect(x+i*34,y,28,28,color,"#0d1117",1.5,3);
+  return s;
+}
+
+function diagMHA() {
+  let s="";
+  const n=4;
+  s+=rect(10,20,136,26,C.muted,"#111118",1);s+=txt(78,37,"token embedding",C.dim,10);
+  for(let i=0;i<n;i++) s+=arr(10+i*34+14,46,10+i*34+14,64,C.muted);
+  s+=headRow(10,64,n,C.blue,"Q");
+  s+=headRow(10,104,n,C.blue,"K");
+  s+=headRow(10,144,n,C.blue,"V");
+  s+=txt(158,82,"Each head has its own",C.dim,9,"start");
+  s+=txt(158,94,"Q, K, V projections.",C.dim,9,"start");
+  s+=txt(158,110,"H heads = H attention",C.dim,9,"start");
+  s+=txt(158,122,"matrices computed.",C.dim,9,"start");
+  s+=txt(158,138,"Full KV cost.",C.orange,9,"start");
+  for(let i=0;i<n;i++) s+=arr(10+i*34+14,172,10+i*34+14,190,C.muted);
+  s+=rect(10,190,136,26,C.blue,"#0d1530",1.5);s+=txt(78,207,"concat + project",C.blue,10);
+  s+=arr(78,216,78,234,C.muted);
+  s+=rect(34,234,88,24,C.pink,"#1a1020",1.5);s+=txt(78,250,"output",C.pink,11);
+  return svg("0 0 310 265",s);
+}
+
+function diagMQA() {
+  let s="";
+  const n=4;
+  s+=rect(10,20,136,26,C.muted,"#111118",1);s+=txt(78,37,"token embedding",C.dim,10);
+  for(let i=0;i<n;i++) s+=arr(10+i*34+14,46,10+i*34+14,64,C.muted);
+  s+=headRow(10,64,n,C.blue,"Q");
+  s+=txt(2,118,"K",C.dim,9,"end");
+  s+=rect(54,104,50,28,C.green,"#0a1a0a",1.5,3);s+=txt(79,122,"K shared",C.green,9);
+  s+=txt(2,158,"V",C.dim,9,"end");
+  s+=rect(54,144,50,28,C.green,"#0a1a0a",1.5,3);s+=txt(79,162,"V shared",C.green,9);
+  s+=txt(158,82,"All Q heads share",C.dim,9,"start");
+  s+=txt(158,94,"ONE K and ONE V.",C.dim,9,"start");
+  s+=txt(158,110,"Minimum KV cost.",C.dim,9,"start");
+  s+=txt(158,126,"Quality degrades",C.dim,9,"start");
+  s+=txt(158,138,"vs MHA noticeably.",C.orange,9,"start");
+  for(let i=0;i<n;i++) s+=arr(10+i*34+14,172,10+i*34+14,190,C.muted);
+  s+=rect(10,190,136,26,C.blue,"#0d1530",1.5);s+=txt(78,207,"concat + project",C.blue,10);
+  s+=arr(78,216,78,234,C.muted);
+  s+=rect(34,234,88,24,C.pink,"#1a1020",1.5);s+=txt(78,250,"output",C.pink,11);
+  return svg("0 0 310 265",s);
+}
+
+function diagGQA() {
+  let s="";
+  const n=4;
+  s+=rect(10,20,136,26,C.muted,"#111118",1);s+=txt(78,37,"token embedding",C.dim,10);
+  for(let i=0;i<n;i++) s+=arr(10+i*34+14,46,10+i*34+14,64,C.muted);
+  s+=headRow(10,64,n,C.blue,"Q");
+  s+=txt(2,114,"K",C.dim,9,"end");
+  s+=rect(10,100,62,26,C.green,"#0a1a0a",1.5,3);s+=txt(41,116,"K grp 1",C.green,9);
+  s+=rect(84,100,62,26,C.green,"#0a1a0a",1.5,3);s+=txt(115,116,"K grp 2",C.green,9);
+  s+=txt(2,154,"V",C.dim,9,"end");
+  s+=rect(10,140,62,26,C.green,"#0a1a0a",1.5,3);s+=txt(41,156,"V grp 1",C.green,9);
+  s+=rect(84,140,62,26,C.green,"#0a1a0a",1.5,3);s+=txt(115,156,"V grp 2",C.green,9);
+  s+=ln(27,92,27,100,C.blue,1,"2,2");s+=ln(61,92,61,100,C.blue,1,"2,2");
+  s+=ln(95,92,95,100,C.green,1,"2,2");s+=ln(129,92,129,100,C.green,1,"2,2");
+  s+=txt(158,82,"G groups of K,V.",C.dim,9,"start");
+  s+=txt(158,94,"Q heads split evenly",C.dim,9,"start");
+  s+=txt(158,106,"across groups.",C.dim,9,"start");
+  s+=txt(158,122,"G=H \u2192 MHA, G=1 \u2192 MQA.",C.dim,9,"start");
+  s+=txt(158,138,"LLaMA 3, Mistral.",C.green,9,"start");
+  for(let i=0;i<n;i++) s+=arr(10+i*34+14,166,10+i*34+14,184,C.muted);
+  s+=rect(10,184,136,26,C.blue,"#0d1530",1.5);s+=txt(78,201,"concat + project",C.blue,10);
+  s+=arr(78,210,78,228,C.muted);
+  s+=rect(34,228,88,24,C.pink,"#1a1020",1.5);s+=txt(78,244,"output",C.pink,11);
+  return svg("0 0 310 260",s);
+}
+
+function diagMLA() {
+  let s="";
+  s+=rect(10,20,136,26,C.muted,"#111118",1);s+=txt(78,37,"token embedding",C.dim,10);
+  s+=arr(78,46,78,64,C.muted);
+  s+=rect(24,64,108,26,C.orange,"#1a1000",1.5,3);s+=txt(78,80,"compress \u2193 c\u209C",C.orange,11);
+  s+=txt(10,100,"cache this vector, not full K,V",C.orange,9,"start");
+  s+=arr(78,90,78,112,C.orange);
+  s+=rect(10,112,62,26,C.green,"#0a1a0a",1.5,3);s+=txt(41,128,"expand K",C.green,10);
+  s+=rect(84,112,62,26,C.green,"#0a1a0a",1.5,3);s+=txt(115,128,"expand V",C.green,10);
+  s+=txt(158,68,"MLA compresses the",C.dim,9,"start");
+  s+=txt(158,80,"KV state into a low-",C.dim,9,"start");
+  s+=txt(158,92,"rank latent vector.",C.dim,9,"start");
+  s+=txt(158,108,"Cache stores c\u209C",C.dim,9,"start");
+  s+=txt(158,120,"not full K,V.",C.dim,9,"start");
+  s+=txt(158,136,"K,V reconstructed",C.dim,9,"start");
+  s+=txt(158,148,"at attention time.",C.dim,9,"start");
+  s+=txt(158,164,"DeepSeek V3, Kimi K2.",C.orange,9,"start");
+  s+=arr(41,138,41,158,C.muted);s+=arr(115,138,115,158,C.muted);
+  s+=rect(10,158,136,26,C.blue,"#0d1530",1.5);s+=txt(78,175,"multi-head attn",C.blue,10);
+  s+=arr(78,184,78,202,C.muted);
+  s+=rect(34,202,88,24,C.pink,"#1a1020",1.5);s+=txt(78,218,"output",C.pink,11);
+  return svg("0 0 310 232",s);
+}
+
+function diagSpectrum() {
+  let s="";
+  const W=440,pad=30;
+  s+=txt(W/2,14,"KV cache cost  vs  modeling quality",C.dim,10);
+  s+=ln(pad,40,W-pad,40,C.muted,1);
+  s+=txt(pad,52,"cheap",C.green,9,"start");
+  s+=txt(W-pad,52,"expensive",C.orange,9,"end");
+  s+=txt(W/2,52,"KV cost \u2192",C.dim,9);
+  s+=ln(pad,40,pad,130,C.muted,1);
+  s+=txt(pad-4,100,"quality",C.dim,9,"end");
+  const pts=[
+    {x:60, y:100,label:"MQA",col:C.green},
+    {x:160,y:78, label:"GQA",col:C.blue},
+    {x:240,y:62, label:"MLA",col:C.orange},
+    {x:360,y:46, label:"MHA",col:C.pink},
+  ];
+  pts.forEach(p=>{
+    s+=`<circle cx="${p.x}" cy="${p.y}" r="6" fill="${p.col}" opacity="0.9"/>`;
+    s+=txt(p.x,p.y-12,p.label,p.col,10);
+  });
+  s+=ln(60,100,360,46,C.muted,1,"4,3");
+  s+=txt(W/2,145,"MQA and GQA reduce KV heads. MLA compresses the KV state.",C.dim,9);
+  s+=txt(W/2,158,"MLA achieves MQA-level cache cost at closer-to-MHA quality.",C.dim,9);
+  return svg("0 0 440 170",s);
+}
+
+const blocks = [
+  {color:C.orange, label:"The KV cache problem",
+   prose:`Standard MHA gives every head its own K and V projections. At inference, every generated token requires storing K and V vectors for all prior positions across all heads. The KV cache grows linearly with sequence length and is the dominant memory bottleneck for long-context inference.\n\nThree variants address this: MQA, GQA, MLA. They represent different strategies for the same tradeoff between cache size and modeling quality. The choice is made at architecture design time.`},
+  {color:C.blue, label:"Multi-Head Attention (MHA)",
+   diagram:diagMHA, caption:"H query heads, H key heads, H value heads. Full KV cost. Maximum capacity. GPT-2, OLMo 2."},
+  {color:C.green, label:"Multi-Query Attention (MQA)",
+   diagram:diagMQA, caption:"H query heads sharing 1 K head and 1 V head. Minimum cache cost. Noticeable quality degradation. Largely superseded by GQA."},
+  {color:C.blue, label:"Grouped-Query Attention (GQA)",
+   prose:`GQA is the current production consensus. It groups H query heads into G groups and assigns one K,V pair per group. G is a tunable hyperparameter: G=H recovers MHA, G=1 recovers MQA, G≈H/4 to H/8 is the practical sweet spot.\n\nGQA is easy to implement (K,V broadcasting, no kernel changes), the tradeoff is well-characterized empirically, and it is adopted by virtually all major recent open-weight models: LLaMA 3, Mistral, Gemma 3, Qwen3.`},
+  {color:C.blue, label:"GQA head structure",
+   diagram:diagGQA, caption:"H query heads split across G key-value groups. Each Q head attends using its group's shared K and V."},
+  {color:C.orange, label:"Multi-Head Latent Attention (MLA)",
+   prose:`MLA, introduced in DeepSeek-V2, takes a different approach. Instead of reducing the number of K,V heads, it compresses the K,V state into a low-rank latent vector cₜ before caching. K and V are reconstructed from cₜ at attention time via learned up-projection matrices.\n\nThe cache stores cₜ instead of full K,V tensors. This achieves MQA-level cache cost while maintaining closer-to-MHA quality. DeepSeek ablation studies show MLA outperforms GQA at the same cache budget.\n\nMLA is more complex to implement and serve than GQA. Changes to the attention kernel are non-trivial. Worth the complexity at large scale with long contexts.`},
+  {color:C.orange, label:"MLA structure",
+   diagram:diagMLA, caption:"K and V are not stored directly. A compressed latent cₜ is cached and expanded at attention time."},
+  {color:C.dim, label:"The tradeoff spectrum",
+   diagram:diagSpectrum, caption:"All three variants trade KV cost against quality. GQA dominates practical use. MLA is the current frontier."},
+  {color:C.text, label:"Decision rules",
+   prose:`New architecture, moderate scale: use GQA. Well-understood, easy to implement, broad empirical validation.\n\nLarge scale, long context, serving cost dominates: evaluate MLA. The DeepSeek ablations justify the implementation complexity at that regime.\n\nMQA: do not use. Quality cost relative to GQA is not justified.\n\nMHA: justified only when modeling quality is the sole objective and inference cost is not a constraint.`},
+];
+
+function render() {
+  const contentEl = document.getElementById("content");
+  contentEl.innerHTML = `<div class="section-title" style="color:${C.orange}">Attention Variants</div>`;
+  blocks.forEach(block => {
+    const div = document.createElement("div");
+    div.className = "block";
+    let html = `<div class="block-label" style="color:${block.color}">${block.label}</div>`;
+    if (block.prose) {
+      html += `<div class="prose">${block.prose.split("\n\n").map(p=>`<p>${p}</p>`).join("")}</div>`;
+    }
+    if (block.diagram) {
+      html += `<div class="diagram-wrap">${block.diagram()}<div class="diagram-caption">${block.caption}</div></div>`;
+    }
+    div.innerHTML = html;
+    contentEl.appendChild(div);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
