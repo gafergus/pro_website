@@ -168,38 +168,54 @@ function sandboxWizard() {
       </div>
     </div>`;
 
-  const run = () => {
-    const name = document.getElementById("w-name").value || "my-project";
-    const vol = Number(document.getElementById("w-vol").value);
-    const lat = Number(document.getElementById("w-lat").value);
+  const run = (fromClick = false) => {
+    const name = (document.getElementById("w-name").value || "my-project").trim();
+    const vol = Number(document.getElementById("w-vol").value) || 0;
+    const lat = Number(document.getElementById("w-lat").value) || 0;
     const amb = document.getElementById("w-amb").value;
     let pattern = "BOUNDED_AGENTIC_WITH_DETERMINISTIC_SAFETY_LAYERS";
     let color = "purple";
+    let agents = "5-Agent Orchestrator: Intake/Redaction · Entity · Fraud/Compliance · PolicyArbiter (Add-Back) · Audit";
     let mcps = ["git (Tier 0)", "sqlite-memory (Tier 0/1)", "postgres (Tier 0)", "github (Tier 2)", "domain-agent-mcp (Tier 2)"];
-    let buyIn = "Post-v1: FastAPI Web Console + 30s Demo Video -> Pre-Launch: 84-Case Ablation + McNemar";
+    let buyIn = "Pre-v0: Static Mockup · Post-v1: FastAPI Web Console + Demo Video · Pre-Launch: 84-Case Ablation + McNemar";
     if (amb === "low" && vol < 1_000_000) {
       pattern = "PURE_DETERMINISTIC_SOFTWARE"; color = "green";
+      agents = "Coding-time subagents only (Researcher · Implementer · Adversarial-Reviewer · Eval-Runner); 0 runtime LLMs";
       mcps = ["git (Tier 0)", "github (Tier 2)"];
-      buyIn = "Pre-v0: 1-page SPEC.md + unit test contract";
+      buyIn = "Pre-v0: 1-page SPEC.md + deterministic unit test contract";
     } else if (vol >= 1_000_000 || lat <= 50) {
       pattern = "OFFLINE_LLM_COMPILED_DETERMINISTIC_HOT_PATH"; color = "amber";
+      agents = "Offline LLM Config Compiler (build-time ONLY -> er_config.yaml) · 0 LLM calls on 100M+ hot path";
       mcps = ["git (Tier 0)", "postgres (Tier 0)", "domain-er-mcp (Tier 0, 0 LLM calls)"];
-      buyIn = "Post-v1: Live EMPI Console showing <1ms latency & 0 LLM calls -> Pre-Launch: Overlay Rate & McNemar";
+      buyIn = "Post-v1: Live EMPI Console (<1ms latency, 0 LLM calls) · Pre-Launch: Overlay Rate & McNemar Scorecard";
     }
-    document.getElementById("w-out").innerHTML = `
-      <span class="pill ${color}">${pattern}</span>
-      <div class="step-item" style="margin-top:12px;"><strong>Recommended Provider MCPs:</strong><br/>${mcps.join(" · ")}</div>
+    const ts = new Date().toLocaleTimeString();
+    const outEl = document.getElementById("w-out");
+    outEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span class="pill ${color}">${pattern}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--accent);">✓ Plan generated at ${ts}</span>
+      </div>
+      <div class="step-item" style="margin-top:12px;"><strong>Project Profile:</strong> <code>${name}</code> · ${vol.toLocaleString()} rec/day · ${lat} ms SLA · ambiguity=<code>${amb}</code></div>
+      <div class="step-item"><strong>Agents to Use:</strong><br/>${agents}</div>
+      <div class="step-item"><strong>Recommended Provider MCPs:</strong><br/>${mcps.join(" · ")}</div>
       <div class="step-item"><strong>Stakeholder Buy-In Schedule:</strong><br/>${buyIn}</div>
       <pre class="console"># 1-Command Harness Install + Project Bootstrap:
 pip install "git+https://github.com/gafergus/business-problems-to-agents.git"
 b2a-install --tool all --target ./${name}
 b2a-start --name ${name} --records-per-day ${vol} --latency-ms ${lat} --ambiguity ${amb} --out ./${name}</pre>`;
+    if (fromClick) {
+      outEl.style.transition = "box-shadow 0.25s";
+      outEl.style.boxShadow = "0 0 0 2px var(--accent)";
+      setTimeout(() => { outEl.style.boxShadow = "none"; }, 500);
+    }
   };
-  document.getElementById("w-run").onclick = run;
-  document.getElementById("w-p1").onclick = () => { document.getElementById("w-name").value="healthcare-empi"; document.getElementById("w-vol").value=15000000; document.getElementById("w-lat").value=15; document.getElementById("w-amb").value="medium"; run(); };
-  document.getElementById("w-p2").onclick = () => { document.getElementById("w-name").value="procurement-triage"; document.getElementById("w-vol").value=2500; document.getElementById("w-lat").value=2500; document.getElementById("w-amb").value="high"; run(); };
-  document.getElementById("w-p3").onclick = () => { document.getElementById("w-name").value="fx-csv-converter"; document.getElementById("w-vol").value=500; document.getElementById("w-lat").value=10; document.getElementById("w-amb").value="low"; run(); };
-  run();
+  document.getElementById("w-run").onclick = () => run(true);
+  ["w-name", "w-vol", "w-lat", "w-amb"].forEach((id) => document.getElementById(id).addEventListener("input", () => run(false)));
+  document.getElementById("w-p1").onclick = () => { document.getElementById("w-name").value="healthcare-empi"; document.getElementById("w-vol").value=15000000; document.getElementById("w-lat").value=15; document.getElementById("w-amb").value="medium"; run(true); };
+  document.getElementById("w-p2").onclick = () => { document.getElementById("w-name").value="procurement-triage"; document.getElementById("w-vol").value=2500; document.getElementById("w-lat").value=2500; document.getElementById("w-amb").value="high"; run(true); };
+  document.getElementById("w-p3").onclick = () => { document.getElementById("w-name").value="fx-csv-converter"; document.getElementById("w-vol").value=500; document.getElementById("w-lat").value=10; document.getElementById("w-amb").value="low"; run(true); };
+  run(false);
 }
 
 function sandboxProcurement() {
