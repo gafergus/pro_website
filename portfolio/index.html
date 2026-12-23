@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interactive AI Engineering Portfolio | Glen Ferguson, Ph.D.</title>
+  <meta name="description" content="Interactive portfolio of open-source AI engineering systems by Glen Ferguson, Ph.D.: Production Agent Harnesses, Auditable Multi-Agent Procurement, 100M+ Healthcare ER, LLM Pre-training to GRPO, EvoDRL Distillation, Census Map Agents, and VIA IRB Explorer." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="../">
+        <span class="brand-dot"></span>
+        <span>Glen Ferguson, Ph.D.</span>
+        <span style="color:var(--muted);font-weight:400;font-family:var(--mono);font-size:12px;">/portfolio</span>
+      </a>
+      <nav class="nav-links">
+        <a href="../">Home</a>
+        <a href="../ai_wiki/">AI Wiki</a>
+        <a href="./" class="active">Interactive Portfolio</a>
+        <a href="https://github.com/gafergus" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="../resume.pdf?v=2026-12-07">Résumé</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">● LIVE AI ENGINEERING STUDIO · RUNNABLE IN-BROWSER</span>
+      <h1>Open-Source AI Systems &amp; <span style="color:var(--accent)">Interactive Playgrounds</span></h1>
+      <p class="lead">
+        Seven production-minded Python systems spanning <strong>agent harnesses</strong>, <strong>auditable multi-agent risk triage</strong>,
+        <strong>100M+ non-agentic healthcare entity resolution</strong>, <strong>LLM pre-training through GRPO</strong>,
+        <strong>sparse-data SLM distillation (EvoDRL)</strong>, and <strong>regulatory pre-review</strong>.
+        Select any repository below to run its live interactive sandbox—or switch to the <strong>Real Python (Pyodide WASM)</strong> tab to edit and execute Python directly in your browser.
+      </p>
+
+      <div class="hero-metrics">
+        <div class="metric-box"><div class="k">Featured Systems</div><div class="v">7 Repos</div></div>
+        <div class="metric-box"><div class="k">Interactive Sandboxes</div><div class="v">Instant JS + Pyodide</div></div>
+        <div class="metric-box"><div class="k">Core Themes</div><div class="v" style="font-size:16px;padding-top:4px;color:var(--accent);">Evals · Audit · Scale</div></div>
+        <div class="metric-box"><div class="k">MCP &amp; Harnesses</div><div class="v" style="font-size:16px;padding-top:4px;color:var(--purple);">Antigravity · Claude · Codex</div></div>
+      </div>
+    </section>
+
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-btn active" data-cat="all">All (7)</button>
+      <button class="filter-btn" data-cat="agents">Agentic Systems &amp; Harnesses</button>
+      <button class="filter-btn" data-cat="er-pipelines">Entity Resolution &amp; Regulatory</button>
+      <button class="filter-btn" data-cat="llm-training">LLM Training &amp; Distillation</button>
+    </div>
+
+    <section class="repo-grid" id="repo-grid"></section>
+
+    <section class="studio-shell" id="studio">
+      <div class="studio-header">
+        <div>
+          <div style="font-family:var(--mono);font-size:12px;color:var(--accent);" id="studio-kicker">ACTIVE PLAYGROUND</div>
+          <h2 style="margin:2px 0 0;font-size:20px;" id="studio-title">Select a repository above</h2>
+        </div>
+        <div class="studio-tabs">
+          <button class="stab active" data-tab="sandbox">Interactive Sandbox</button>
+          <button class="stab" data-tab="demo">Demo Video / Walkthrough</button>
+          <button class="stab" data-tab="python">Run Real Python (Pyodide WASM)</button>
+        </div>
+      </div>
+      <div class="studio-body" id="studio-body"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>© 2026 Glen Ferguson, Ph.D. · Built for <a href="https://glenferguson.dev">glenferguson.dev</a></span>
+      <span>All 7 repositories are open-source at <a href="https://github.com/gafergus" target="_blank" rel="noopener">github.com/gafergus</a></span>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
