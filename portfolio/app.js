@@ -322,6 +322,13 @@
     });
   }
 
+  function introHTML(headline, tryItems) {
+    return '<div class="walkthrough-intro">' +
+      '<p><strong>How to explore this example:</strong> ' + headline + '</p>' +
+      '<ul>' + tryItems.map(function (t) { return '<li>' + t + '</li>'; }).join("") + '</ul>' +
+    '</div>';
+  }
+
   function renderSandbox(r) {
     if (r.id === "business-problems-to-agents") return sandboxWizard();
     if (r.id === "agentic-blueprint") return sandboxProcurement();
@@ -335,6 +342,14 @@
   // 1. Business Problems to Agents — Interactive 2D Architecture Quadrant SVG + Copyable Install
   function sandboxWizard() {
     workspaceEl.innerHTML =
+      introHTML(
+        "Not every business problem should be an online LLM agent. This decision map plots daily volume against task ambiguity to choose between pure deterministic code, an offline LLM config compiler (0 LLM calls in production), or a bounded agentic system.",
+        [
+          "Click <strong>100M+ Healthcare ER</strong> vs. <strong>B2B Procurement Triage</strong> to watch the operating point jump across architectural regimes.",
+          "Drag <strong>Daily Volume</strong> past 1,000,000/day to see why high-throughput workloads automatically switch to an offline-compiled hot path.",
+          "Click <strong>Copy CLI Commands</strong> to grab the exact 1-command installer for Antigravity, Claude Code, and Codex."
+        ]
+      ) +
       '<div class="two-col">' +
         '<div>' +
           '<p class="col-title">Problem Profile (Drag Sliders or Pick Preset)</p>' +
@@ -431,6 +446,14 @@
   // 2. Agentic Blueprint — Animated 5-Agent Pipeline SVG + Interactive 84-Case Safety Ablation
   function sandboxProcurement() {
     workspaceEl.innerHTML =
+      introHTML(
+        "In financial workflows, an LLM alone can be tricked by prompt injection. This 5-agent orchestrator separates PII redaction, entity lookup, fraud screening, and a deterministic policy arbiter that can add a hold but never let a fooled model remove one.",
+        [
+          "Keep <strong>BEC + Prompt Injection</strong> active and uncheck <strong>Add-Back Layer</strong> to watch the 84-case safety retention bar collapse from <strong>84/84</strong> to <strong>0/84</strong>.",
+          "Toggle <strong>PII Redaction</strong> off to see raw bank account tokens (`ACCT-99881122`) leak into the prompt shown to the model.",
+          "Switch presets between <strong>Sanctions Hit</strong> and <strong>Clean Vendor</strong> to compare how the 5-agent pipeline routes each case."
+        ]
+      ) +
       '<div class="two-col">' +
         '<div>' +
           '<p class="col-title">Invoice Event &amp; Safety Layer Switches</p>' +
@@ -507,6 +530,14 @@
       { id: "EMPI-0319", given: "maria", surname: "rodriguez", dob: "19901105", postcode: "2000", ssn: "7741209" },
     ];
     workspaceEl.innerHTML =
+      introHTML(
+        "Healthcare patient matching has asymmetric error costs: merging two different people (an overlay) is clinically dangerous. This live Fellegi-Sunter scorer evaluates an incoming noisy EHR record against 4 blocked candidates in sub-millisecond time with zero LLM calls.",
+        [
+          "Leave <strong>SSN blank</strong> with the typo <code>patrici</code> — notice how agreeing surname, DOB, and postcode still accumulate enough positive log-likelihood ratio (green bars) to <strong>AUTO_MERGE</strong> cleanly.",
+          "Type <code>9912041</code> into SSN (a twin/household member's ID) and watch the waterfall shift to <code>EMPI-0042</code> while penalizing the conflicting candidate.",
+          "Change the DOB year (e.g., <code>19890412</code>) to see the score drop into <strong>GRAY_ZONE</strong> for human review instead of risking a false merge."
+        ]
+      ) +
       '<div class="two-col">' +
         '<div>' +
           '<p class="col-title">Incoming Noisy EHR Record</p>' +
@@ -580,6 +611,14 @@
   // 4. LLM Training Handbook — Live GRPO Advantage Bar Chart + Schulman k3 KL Convexity Curve SVG
   function sandboxGRPO() {
     workspaceEl.innerHTML =
+      introHTML(
+        "Group Relative Policy Optimization (GRPO, DeepSeekMath / DeepSeek-R1) eliminates PPO's memory-heavy Critic network by normalizing rewards within a group of G sampled rollouts, regularized by Schulman's unbiased non-negative k3 KL estimator.",
+        [
+          "Drag <strong>o₁–o₄ Reward</strong> sliders to see how rollouts above the group mean get positive green advantages (reinforced) and below-mean rollouts get negative red advantages (suppressed).",
+          "Set all four rewards equal (e.g., all <code>0.00</code>) to see every advantage vanish to zero — automatically skipping uninformative prompts.",
+          "Slide <strong>Policy Log-Ratio u</strong> left and right across zero to verify that Schulman's <code>exp(u) - u - 1</code> curve stays strictly non-negative everywhere."
+        ]
+      ) +
       '<div class="two-col">' +
         '<div>' +
           '<p class="col-title">GRPO Group Rewards (G=4) &amp; Policy Drift</p>' +
@@ -659,6 +698,13 @@
   // 5. EvoDRL — Live Teacher Voting Bars + Cost-Accuracy Pareto SVG
   function sandboxEvoDRL() {
     workspaceEl.innerHTML =
+      introHTML(
+        "Fine-tuning a 0.5B Small Language Model on a few hundred labeled examples quickly overfits. EvoDRL evolves a committee of K diverse teacher prompts, labels a large unlabeled pool with Gold Isolation, and distills a 0.5B student that approaches 70B teacher accuracy at ~45× lower serving cost.",
+        [
+          "Drag <strong>Evolved Teacher Committee (K)</strong> from 1 to 9 to see how ensemble diversity lifts the green <strong>EvoDRL 0.5B</strong> point toward the 70B Teacher.",
+          "Increase the <strong>Unlabeled Pool |D_U|</strong> from 500 to 20,000 to observe how unlabeled data scales student accuracy without paying for more human labels."
+        ]
+      ) +
       '<div class="two-col">' +
         '<div>' +
           '<p class="col-title">EvoDRL Controls</p>' +
@@ -723,6 +769,13 @@
       return "#e4e1da";
     }
     workspaceEl.innerHTML =
+      introHTML(
+        "Should you build one generalist agent or a coordinated multi-agent pipeline? This benchmark compares both architectures on the exact same task: fetching live US Census data and rendering a population density choropleth with full JSON reasoning traces.",
+        [
+          "Click any state tile on the <strong>US Choropleth</strong> (try <strong>NJ</strong> vs. <strong>WY</strong>) to inspect the underlying Census population and density figures.",
+          "Toggle between <strong>Multi-Agent Orchestrated</strong> and <strong>Single-Agent Loop</strong> on the right to compare task decomposition, verification steps, and trace structure."
+        ]
+      ) +
       '<div class="two-col">' +
         '<div>' +
           '<p class="col-title">Interactive US Population Density Choropleth (Click a State)</p>' +
@@ -781,6 +834,13 @@
     var log = [];
 
     workspaceEl.innerHTML =
+      introHTML(
+        "VIA is a deterministic pre-review pipeline for Institutional Review Board (IRB) submissions. It is strictly advisory, never determinative: every finding is anchored to a verbatim quoted passage and a pinned section of 45 CFR 46.",
+        [
+          "Click through <strong>Stages 1–6</strong> to see how PHI de-identification, jurisdictional gates, pathway classification, and criteria review execute in deterministic order.",
+          "On <strong>Stage 5 (Criteria Walk)</strong>, click <strong>Analyst: Accept Finding</strong> or <strong>Analyst: Override</strong> to append an auditable human-owned transition to the disposition log."
+        ]
+      ) +
       '<div class="two-col">' +
         '<div>' +
           '<p class="col-title">Step Through VIA\'s 6 Deterministic Stages</p>' +
