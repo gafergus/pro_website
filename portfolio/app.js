@@ -1614,6 +1614,25 @@
     });
   }
 
+  // Global text enlargement across the entire portfolio page (persisted in localStorage)
+  (function initGlobalTextScale() {
+    var mainEl = document.querySelector("main.wrap");
+    var lblEl = document.getElementById("global-font-lbl");
+    var decBtn = document.getElementById("global-font-dec");
+    var incBtn = document.getElementById("global-font-inc");
+    if (!mainEl || !lblEl || !decBtn || !incBtn) return;
+    var scale = Number(localStorage.getItem("portfolio_text_scale") || 100);
+    if (isNaN(scale) || scale < 80 || scale > 160) scale = 100;
+    function applyScale() {
+      mainEl.style.zoom = (scale / 100).toFixed(2);
+      lblEl.textContent = scale + "%";
+      try { localStorage.setItem("portfolio_text_scale", String(scale)); } catch (e) {}
+    }
+    decBtn.addEventListener("click", function () { scale = Math.max(80, scale - 10); applyScale(); });
+    incBtn.addEventListener("click", function () { scale = Math.min(160, scale + 10); applyScale(); });
+    applyScale();
+  })();
+
   populateDropdown();
   renderAll();
 })();

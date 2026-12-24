@@ -64,14 +64,29 @@ a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 .site-nav {
   display: flex;
-  gap: 26px;
+  align-items: center;
+  gap: 22px;
   font-size: 14px;
   color: var(--ink-secondary);
+  flex-wrap: wrap;
 }
 
 .site-nav a { color: var(--ink-secondary); }
 .site-nav a:hover, .site-nav a.current { color: var(--ink); }
 .site-nav a.current { text-decoration: underline; text-underline-offset: 6px; }
+
+.global-text-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 1px solid var(--hairline);
+}
+
+.global-text-controls .btn-small {
+  padding: 4px 8px;
+  font-size: 12px;
+}
 
 /* Editorial Hero */
 .hero {
@@ -422,22 +437,34 @@ a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .trace-list li:last-child { border-bottom: none; }
 
 pre.code-out {
-  background: #1a1a19;
+  background-color: #1a1a19;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M14 5L5 14M14 9L9 14M14 13L13 14' stroke='%23a8a59e' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 4px bottom 4px;
   color: #eceae4;
   font: 12.5px/1.55 var(--mono);
   padding: 16px;
   border-radius: 3px;
   overflow: auto;
+  resize: vertical;
   margin: 14px 0 0;
   white-space: pre-wrap;
 }
 
-pre.code-out.py-output {
+pre.code-out::-webkit-resizer,
+textarea::-webkit-resizer {
+  background: transparent;
+}
+
+.field textarea {
   resize: vertical;
-  min-height: 160px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M14 5L5 14M14 9L9 14M14 13L13 14' stroke='%23a8a59e' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='M14 5L5 14M14 9L9 14M14 13L13 14' stroke='%238a8882' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 4px bottom 4px;
+}
+
+pre.code-out.py-output {
+  min-height: 160px;
 }
 
 pre.code-out.py-output.expanded {
