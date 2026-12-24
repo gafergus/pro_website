@@ -401,7 +401,196 @@
     else renderSandbox(r);
   }
 
+  var HANDBOOK_BASE = "https://github.com/gafergus/llm-training-handbook/blob/main/";
+  var HANDBOOK_WALKTHROUGH = [
+    {
+      num: "01", title: "Pre-training (Autoregressive LM)",
+      summary: "Packed TinyStories BPE tokens, RoPE + GQA + SwiGLU Transformer, next-token cross-entropy, perplexity, and exact logit gradients.",
+      cmd: "python scripts/01_pretrain.py --preset tiny --max-steps 80",
+      doc: HANDBOOK_BASE + "docs/part1/01-pretraining.md",
+      nb: HANDBOOK_BASE + "notebooks/01_pretraining.ipynb",
+      py:
+        '# Stage 1: Autoregressive Pre-training — Packed Tokens, Cross-Entropy, PPL & Exact Logit Gradient\n' +
+        'import math\n\n' +
+        'tokens = [("Once", 7454, 0.82), (" upon", 2402, 0.94), (" a", 257, 0.71), (" time", 640, 0.65), (" key", 1994, 0.88), (".", 13, 0.55)]\n' +
+        'print("=== Stage 1: Pre-training Next-Token Cross-Entropy ===")\n' +
+        'losses = []\n' +
+        'for tok, tid, p in tokens:\n' +
+        '    ce = -math.log(p)\n' +
+        '    grad_true = p - 1.0\n' +
+        '    losses.append(ce)\n' +
+        '    print(f"  tok={tok:6s} (id={tid:5d}) | p={p:.2f} | -ln(p)={ce:.4f} | dL/dz_true={grad_true:+.2f}")\n' +
+        'mean_ce = sum(losses) / len(losses)\n' +
+        'print(f"\\nMean CE = {mean_ce:.4f} nats/tok | Perplexity = {math.exp(mean_ce):.2f}")\n'
+    },
+    {
+      num: "02", title: "Supervised Fine-Tuning (SFT)",
+      summary: "Chat template formatting with assistant-only -100 label masking so 100% of gradients optimize π_θ(y | x) and clean EOS stopping.",
+      cmd: "python scripts/02_sft.py --init-from checkpoints/01_pretrained.pt --max-steps 60",
+      doc: HANDBOOK_BASE + "docs/part1/02-supervised-fine-tuning.md",
+      nb: HANDBOOK_BASE + "notebooks/02_sft.ipynb",
+      py:
+        '# Stage 2: Supervised Fine-Tuning — Assistant-Only -100 Masking vs Unmasked Loss\n' +
+        'import math\n\n' +
+        'prompt_probs   = [0.08, 0.14, 0.22, 0.19, 0.11, 0.31, 0.25, 0.18]  # 8 sample prompt tokens\n' +
+        'response_probs = [0.62, 0.81, 0.95, 0.93, 0.91, 0.89, 0.92, 0.84]  # 8 assistant response tokens\n' +
+        'labels = [-100] * len(prompt_probs) + list(range(len(response_probs)))\n' +
+        'all_probs = prompt_probs + response_probs\n\n' +
+        'unmasked_loss = sum(-math.log(p) for p in all_probs) / len(all_probs)\n' +
+        'masked_losses = [-math.log(p) for p, lbl in zip(all_probs, labels) if lbl != -100]\n' +
+        'masked_loss = sum(masked_losses) / len(masked_losses)\n' +
+        'print("=== Stage 2: SFT Assistant-Only Loss Masking ===")\n' +
+        'print(f"  Prompt tokens masked (-100): {labels.count(-100)}/{len(labels)}")\n' +
+        'print(f"  Unmasked loss (leaks prompt gradients): {unmasked_loss:.4f}")\n' +
+        'print(f"  Masked SFT loss (assistant-only):       {masked_loss:.4f}  (PPL={math.exp(masked_loss):.2f})")\n'
+    },
+    {
+      num: "03", title: "RLHF (Bradley-Terry RM + PPO-Clip)",
+      summary: "Pairwise preference reward modeling on Anthropic/hh-rlhf followed by online PPO-Clip with GAE(λ) and per-token KL shaping.",
+      cmd: "python scripts/03_rlhf_ppo.py --init-from checkpoints/02_sft.pt --rm-steps 30 --ppo-updates 10",
+      doc: HANDBOOK_BASE + "docs/part1/03-rlhf-and-reward-modeling.md",
+      nb: HANDBOOK_BASE + "notebooks/03_rlhf_ppo.ipynb",
+      py:
+        '# Stage 3: RLHF — Stage 3A Bradley-Terry RM + Stage 3B Online PPO-Clip & GAE\n' +
+        'import math\n\n' +
+        '# Stage 3A: Bradley-Terry Reward Model\n' +
+        'r_w, r_l = 2.10, -0.40\n' +
+        'prob_pref = 1.0 / (1.0 + math.exp(-(r_w - r_l)))\n' +
+        'rm_loss = -math.log(prob_pref)\n' +
+        'print(f"=== Stage 3A: Bradley-Terry Reward Model ===")\n' +
+        'print(f"  r_chosen={r_w:+.2f}, r_rejected={r_l:+.2f} -> margin={r_w-r_l:+.2f}, P(y_w>y_l)={prob_pref:.4f}, L_RM={rm_loss:.4f}")\n\n' +
+        '# Stage 3B: Token-level PPO-Clip with KL shaping\n' +
+        'beta, eps = 0.05, 0.20\n' +
+        'steps = [("Sunlight", 0.10, 0.58, 1.04, 0.0), ("scatters", 0.20, 0.49, 1.12, 0.0), ("<|eos|>", 0.08, 0.35, 1.28, 1.80)]\n' +
+        'print("\\n=== Stage 3B: PPO-Clip Surrogate (beta=0.05, eps=0.20) ===")\n' +
+        'for tok, kl, adv, rho, rm_r in steps:\n' +
+        '    shaped_r = -beta * kl + rm_r\n' +
+        '    clipped = max(1 - eps, min(1 + eps, rho))\n' +
+        '    surr = min(rho * adv, clipped * adv)\n' +
+        '    flag = "CLIPPED" if rho != clipped else "ok"\n' +
+        '    print(f"  {tok:10s} | R_t={shaped_r:+.3f} | rho={rho:.2f}->{clipped:.2f} ({flag:7s}) | surrogate={surr:.4f}")\n'
+    },
+    {
+      num: "04", title: "Post-Training: LoRA & DPO",
+      summary: "Low-rank adapter parameter savings (0.39% trainable, exact weight merge) and closed-form Direct Preference Optimization.",
+      cmd: "python scripts/04_lora_and_dpo.py --init-from checkpoints/02_sft.pt --lora-rank 8 --dpo-steps 30",
+      doc: HANDBOOK_BASE + "docs/part2/04-post-training-finetuning.md",
+      nb: HANDBOOK_BASE + "notebooks/04_post_training_lora_dpo.ipynb",
+      py:
+        '# Stage 4: LoRA Parameter Budget + DPO Implicit Reward & Loss\n' +
+        'import math\n\n' +
+        'd_in, d_out, rank = 4096, 4096, 8\n' +
+        'base_params = d_in * d_out\n' +
+        'lora_params = rank * (d_in + d_out)\n' +
+        'print("=== Stage 4A: LoRA Adapter Budget (4096x4096, r=8) ===")\n' +
+        'print(f"  Base={base_params:,} | LoRA={lora_params:,} ({100*lora_params/base_params:.2f}% trainable) | Merged latency overhead: 0 ms")\n\n' +
+        'beta = 0.1\n' +
+        'log_pi_w, log_ref_w = -12.40, -14.00\n' +
+        'log_pi_l, log_ref_l = -16.80, -15.00\n' +
+        'r_hat_w = beta * (log_pi_w - log_ref_w)\n' +
+        'r_hat_l = beta * (log_pi_l - log_ref_l)\n' +
+        'margin = r_hat_w - r_hat_l\n' +
+        'dpo_loss = math.log(1.0 + math.exp(-margin))\n' +
+        'grad_weight = 1.0 / (1.0 + math.exp(margin))\n' +
+        'print("\\n=== Stage 4B: DPO Implicit Rewards (beta=0.1) ===")\n' +
+        'print(f"  r_hat_w={r_hat_w:+.3f} | r_hat_l={r_hat_l:+.3f} | margin={margin:+.3f}")\n' +
+        'print(f"  L_DPO={dpo_loss:.4f} (random baseline={math.log(2):.4f}) | grad_weight={grad_weight:.4f}")\n'
+    },
+    {
+      num: "05", title: "Knowledge Distillation (Forward/Reverse KL & SeqKD)",
+      summary: "Temperature-scaled logit distillation (τ² gradient scaling) comparing mode-covering Forward KL vs. hallucination-crushing Reverse KL.",
+      cmd: "python scripts/05_distillation.py --teacher-from checkpoints/02_sft.pt --divergence reverse_kl --run-seqkd",
+      doc: HANDBOOK_BASE + "docs/part2/05-knowledge-distillation.md",
+      nb: HANDBOOK_BASE + "notebooks/05_knowledge_distillation.ipynb",
+      py:
+        '# Stage 5: Knowledge Distillation — Forward KL vs Reverse KL vs JSD on a 4-Token Slice\n' +
+        'import math\n\n' +
+        'vocab = [" Paris", " Lyon", " France", " banana (hallucination)"]\n' +
+        'p_T   = [0.75, 0.15, 0.09, 0.01]\n' +
+        'p_S   = [0.55, 0.10, 0.10, 0.25]\n' +
+        'tau, alpha = 2.0, 0.5\n\n' +
+        'fkl = sum(t * math.log(t / s) for t, s in zip(p_T, p_S))\n' +
+        'rkl = sum(s * math.log(s / t) for t, s in zip(p_T, p_S))\n' +
+        'm   = [0.5 * (t + s) for t, s in zip(p_T, p_S)]\n' +
+        'jsd = 0.5 * sum(t * math.log(t / mi) for t, mi in zip(p_T, m)) + 0.5 * sum(s * math.log(s / mi) for s, mi in zip(p_S, m))\n' +
+        'ce  = -math.log(p_S[0])\n' +
+        'kd_loss = alpha * ce + (1 - alpha) * (tau ** 2) * rkl\n' +
+        'print("=== Stage 5: Logit Distillation (tau=2.0, alpha=0.5) ===")\n' +
+        'print(f"  Forward KL (mode-covering): {fkl:.4f}")\n' +
+        'print(f"  Reverse KL (mode-seeking):  {rkl:.4f}  ({rkl/fkl:.2f}x harsher on banana hallucination!)")\n' +
+        'print(f"  Symmetric JSD (beta=0.5):   {jsd:.4f}")\n' +
+        'print(f"  Combined Reverse-KL Loss:   {kd_loss:.4f}  (CE={ce:.4f}, tau^2*RKL={tau**2*rkl:.4f})")\n'
+    },
+    {
+      num: "06", title: "RL Fine-Tuning (RFT / STaR & RLOO)",
+      summary: "Verifiable math rewards on GSM8K: positive-only Rejection Sampling (RFT) vs. provably unbiased Leave-One-Out policy gradients (RLOO).",
+      cmd: "python scripts/06_rl_finetuning.py --init-from checkpoints/02_sft.pt --rft-steps 15 --rloo-updates 10",
+      doc: HANDBOOK_BASE + "docs/part2/06-rl-finetuning.md",
+      nb: HANDBOOK_BASE + "notebooks/06_rl_finetuning.ipynb",
+      py:
+        '# Stage 6: Verifiable Rewards — RFT Filtering vs Unbiased RLOO Leave-One-Out Baseline\n' +
+        'rollouts = [\n' +
+        '    ("y1: 12-5=7, 7+8=15. #### 15", 1.0),\n' +
+        '    ("y2: 12+5+8=25. #### 25",      0.0),\n' +
+        '    ("y3: 12-5=7; +8=15. #### 15",  1.0),\n' +
+        '    ("y4: 12-8=4, +5=9. #### 9",    0.0),\n' +
+        ']\n' +
+        'K = len(rollouts)\n' +
+        'rewards = [r for _, r in rollouts]\n' +
+        'rft_kept = [txt for txt, r in rollouts if r >= 1.0]\n' +
+        'print("=== Stage 6: RFT vs RLOO on GSM8K (K=4, gold=15) ===")\n' +
+        'print(f"  RFT keeps {len(rft_kept)}/{K} positive traces (drops errors completely).")\n' +
+        'print("\\n  RLOO uses ALL 4 traces with unbiased leave-one-out baseline b_i:")\n' +
+        'for i, (txt, r) in enumerate(rollouts):\n' +
+        '    b_i = (sum(rewards) - r) / (K - 1)\n' +
+        '    a_i = r - b_i\n' +
+        '    print(f"    {txt:30s} | R={r:.1f} | b_i={b_i:.3f} | A_RLOO={a_i:+.3f}")\n'
+    },
+    {
+      num: "07", title: "Group Relative Policy Optimization (GRPO)",
+      summary: "Critic-free group z-score advantages with multi-epoch PPO clipping and Schulman's guaranteed non-negative unbiased k3 KL estimator.",
+      cmd: "python scripts/07_grpo.py --init-from checkpoints/06_rl_finetuned.pt --group-size 4 --updates 10",
+      doc: HANDBOOK_BASE + "docs/part2/07-grpo.md",
+      nb: HANDBOOK_BASE + "notebooks/07_grpo.ipynb",
+      py:
+        '# Stage 7: GRPO Group Advantages, Clipped Surrogate & Schulman k3 KL\n' +
+        'import math\n\n' +
+        'rewards = [1.0, 0.1, 1.0, 0.0]  # o_1..o_4 on "(14 + 6) * 3 - 8" (gold=52)\n' +
+        'mu = sum(rewards) / len(rewards)\n' +
+        'sd = math.sqrt(sum((r - mu) ** 2 for r in rewards) / len(rewards))\n' +
+        'advs = [(r - mu) / (sd + 1e-8) for r in rewards]\n' +
+        'print(f"=== Stage 7: GRPO Group Z-Score (mu={mu:.3f}, sd={sd:.4f}) ===")\n' +
+        'for i, (r, a) in enumerate(zip(rewards, advs), 1):\n' +
+        '    print(f"  o_{i} | reward={r:.1f} | A_GRPO={a:+.4f}")\n\n' +
+        'print("\\n=== Schulman k3 KL vs Naive KL across Policy Drift u = log(pi_ref / pi_theta) ===")\n' +
+        'for u in [-1.0, -0.223, 0.0, 0.4, 1.0]:\n' +
+        '    k3 = math.exp(u) - u - 1.0\n' +
+        '    print(f"  u={u:+.3f} | naive_kl={-u:+.4f} | schulman_k3={k3:+.4f} (strictly >= 0)")\n'
+    }
+  ];
+
   function renderDemo(r) {
+    var extra = "";
+    if (r.id === "llm-training-handbook") {
+      extra =
+        '<div style="margin-top:28px;padding-top:22px;border-top:1px solid var(--hairline);">' +
+          '<p class="col-title">All 7 Stages — Guided Walkthrough, CLI Commands, Chapters &amp; Notebooks</p>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">' +
+            HANDBOOK_WALKTHROUGH.map(function (st) {
+              return '<div style="background:var(--surface-alt);border:1px solid var(--hairline);border-radius:4px;padding:16px;">' +
+                '<div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);">Stage ' + st.num + '</div>' +
+                '<div style="font-weight:600;font-size:15px;margin:4px 0 6px;color:var(--ink);">' + st.title + '</div>' +
+                '<p style="font-size:13px;color:var(--ink-secondary);margin:0 0 10px;line-height:1.5;">' + st.summary + '</p>' +
+                '<pre class="code-out" style="margin:0 0 10px;font-size:11px;padding:8px 10px;">' + st.cmd + '</pre>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                  '<a class="btn btn-outline btn-small" href="' + st.doc + '" target="_blank" rel="noopener">Chapter ' + st.num + ' ↗</a>' +
+                  '<a class="btn btn-outline btn-small" href="' + st.nb + '" target="_blank" rel="noopener">Notebook ↗</a>' +
+                '</div>' +
+              '</div>';
+            }).join("") +
+          '</div>' +
+        '</div>';
+    }
     if (r.demoGif) {
       workspaceEl.innerHTML =
         '<p class="col-title">Recorded Walkthrough</p>' +
@@ -410,22 +599,71 @@
         '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
           (r.demoMp4 ? '<a class="btn" href="' + r.demoMp4 + '" target="_blank" rel="noopener">Open Full HD Video (MP4) ↗</a>' : '') +
           '<a class="btn btn-outline" href="' + r.url + '" target="_blank" rel="noopener">Explore Source &amp; Notebooks ↗</a>' +
-        '</div>';
+        '</div>' + extra;
     } else {
       workspaceEl.innerHTML =
         '<p class="col-title">Overview</p>' +
         '<p style="color:var(--ink-secondary);margin-top:0;">' + r.demoCaption + '</p>' +
         '<p style="color:var(--ink-secondary);">Switch to <strong>Interactive Example</strong> for the visual simulator, or <strong>Run Python in Browser</strong> to execute real Python via WebAssembly.</p>' +
-        '<a class="btn" href="' + r.url + '" target="_blank" rel="noopener">Open Repository on GitHub ↗</a>';
+        '<a class="btn" href="' + r.url + '" target="_blank" rel="noopener">Open Repository on GitHub ↗</a>' + extra;
     }
   }
 
   function renderPython(r) {
+    var allSevenPy =
+      '# Complete 7-Stage LLM Training Handbook Pipeline (Pre-training -> SFT -> RLHF -> LoRA/DPO -> KD -> RFT/RLOO -> GRPO)\n' +
+      'import math\n\n' +
+      '# 1. Pre-training: Next-Token CE & Perplexity\n' +
+      'pt_probs = [0.82, 0.94, 0.71, 0.65, 0.88, 0.55]\n' +
+      'pt_ce = sum(-math.log(p) for p in pt_probs) / len(pt_probs)\n' +
+      'print(f"[01 Pre-training] Mean CE={pt_ce:.4f} | PPL={math.exp(pt_ce):.2f} | grad(p=0.82)={0.82-1:.2f}")\n\n' +
+      '# 2. SFT: Assistant-Only -100 Label Masking\n' +
+      'resp_probs = [0.62, 0.81, 0.95, 0.93, 0.91, 0.89, 0.92, 0.84]\n' +
+      'sft_ce = sum(-math.log(p) for p in resp_probs) / len(resp_probs)\n' +
+      'print(f"[02 SFT Masking ] 22 prompt tokens masked (-100) | 8 assistant tokens L_SFT={sft_ce:.4f}")\n\n' +
+      '# 3. RLHF: Bradley-Terry RM + PPO-Clip\n' +
+      'rm_p = 1.0 / (1.0 + math.exp(-(2.10 - (-0.40))))\n' +
+      'ppo_surr = min(1.28 * 0.35, max(0.8, min(1.2, 1.28)) * 0.35)\n' +
+      'print(f"[03 RLHF RM+PPO ] P(y_w>y_l)={rm_p:.4f} (L_RM={-math.log(rm_p):.4f}) | PPO rho=1.28 clipped -> surr={ppo_surr:.3f}")\n\n' +
+      '# 4. LoRA + DPO\n' +
+      'lora_pct = 100.0 * (2 * 8 * 4096) / (4096 * 4096)\n' +
+      'dpo_margin = 0.1 * ((-12.4 - (-14.0)) - (-16.8 - (-15.0)))\n' +
+      'print(f"[04 LoRA & DPO  ] LoRA r=8 trainable={lora_pct:.2f}% | DPO margin={dpo_margin:+.3f} | L_DPO={math.log(1+math.exp(-dpo_margin)):.4f}")\n\n' +
+      '# 5. Knowledge Distillation: Forward KL vs Reverse KL\n' +
+      'pT, pS = [0.75, 0.15, 0.09, 0.01], [0.55, 0.10, 0.10, 0.25]\n' +
+      'fkl = sum(t * math.log(t / s) for t, s in zip(pT, pS))\n' +
+      'rkl = sum(s * math.log(s / t) for t, s in zip(pT, pS))\n' +
+      'print(f"[05 Distillation] Forward KL={fkl:.4f} | Reverse KL={rkl:.4f} ({rkl/fkl:.2f}x harsher on hallucination)")\n\n' +
+      '# 6. RFT vs RLOO (GSM8K K=4)\n' +
+      'r6 = [1.0, 0.0, 1.0, 0.0]\n' +
+      'rloo = [round(ri - (sum(r6) - ri) / 3.0, 3) for ri in r6]\n' +
+      'print(f"[06 RFT & RLOO  ] RFT keeps 2/4 | RLOO unbiased advantages={rloo}")\n\n' +
+      '# 7. GRPO + Schulman k3 KL\n' +
+      'r7 = [1.0, 0.1, 1.0, 0.0]\n' +
+      'mu7 = sum(r7) / 4.0\n' +
+      'sd7 = math.sqrt(sum((x - mu7) ** 2 for x in r7) / 4.0)\n' +
+      'grpo = [round((x - mu7) / (sd7 + 1e-8), 3) for x in r7]\n' +
+      'k3 = math.exp(-0.2231) - (-0.2231) - 1.0\n' +
+      'print(f"[07 GRPO & k3 KL] GRPO advantages={grpo} | Schulman k3(u=-0.223)={k3:.4f} >= 0")\n';
+
+    var presetBar = "";
+    var defaultSnippet = r.id === "llm-training-handbook" ? allSevenPy : r.pythonSnippet;
+    if (r.id === "llm-training-handbook") {
+      presetBar =
+        '<div class="preset-row" id="py-stage-bar" style="margin-bottom:12px;">' +
+          '<button type="button" class="btn btn-small" data-py="all">All 7 Stages</button>' +
+          HANDBOOK_WALKTHROUGH.map(function (st) {
+            return '<button type="button" class="btn btn-outline btn-small" data-py="' + st.num + '">' + st.num + '. ' + st.title.split(" (")[0] + '</button>';
+          }).join("") +
+        '</div>';
+    }
+
     workspaceEl.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">' +
         '<p class="col-title" style="margin:0;">In-Browser CPython (Pyodide WebAssembly)</p>' +
         '<span class="ts" id="py-status">' + (pyodideInstance ? "Runtime loaded" : "Loads on first run (~4s)") + '</span>' +
       '</div>' +
+      presetBar +
       '<textarea id="py-code" class="py-editor"></textarea>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
         '<button type="button" class="btn" id="py-run">Run Python</button>' +
@@ -433,9 +671,29 @@
       '</div>' +
       '<pre class="code-out" id="py-out">Click "Run Python" to execute this snippet directly in your browser.</pre>';
 
-    document.getElementById("py-code").value = r.pythonSnippet;
+    var currentDefault = defaultSnippet;
+    document.getElementById("py-code").value = currentDefault;
+    if (r.id === "llm-training-handbook") {
+      var pyBtns = document.querySelectorAll("#py-stage-bar button");
+      for (var k = 0; k < pyBtns.length; k++) {
+        pyBtns[k].addEventListener("click", function (ev) {
+          var key = ev.currentTarget.getAttribute("data-py");
+          for (var m = 0; m < pyBtns.length; m++) {
+            pyBtns[m].classList.toggle("btn-outline", pyBtns[m].getAttribute("data-py") !== key);
+          }
+          if (key === "all") {
+            currentDefault = allSevenPy;
+          } else {
+            var found = HANDBOOK_WALKTHROUGH.filter(function (st) { return st.num === key; })[0];
+            currentDefault = found ? found.py : allSevenPy;
+          }
+          document.getElementById("py-code").value = currentDefault;
+          document.getElementById("py-out").textContent = 'Loaded Stage "' + key + '" — click "Run Python" to execute.';
+        });
+      }
+    }
     document.getElementById("py-reset").addEventListener("click", function () {
-      document.getElementById("py-code").value = r.pythonSnippet;
+      document.getElementById("py-code").value = currentDefault;
       document.getElementById("py-out").textContent = "Code reset to default snippet.";
     });
     document.getElementById("py-run").addEventListener("click", async function () {
