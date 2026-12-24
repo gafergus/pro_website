@@ -404,168 +404,160 @@
   var HANDBOOK_BASE = "https://github.com/gafergus/llm-training-handbook/blob/main/";
   var HANDBOOK_WALKTHROUGH = [
     {
-      num: "01", title: "Pre-training (Autoregressive LM)",
-      summary: "Packed TinyStories BPE tokens, RoPE + GQA + SwiGLU Transformer, next-token cross-entropy, perplexity, and exact logit gradients.",
+      num: "01", title: "Pre-training (Add a Raw Book)",
+      dataFrom: "Raw, unlabeled prose directly from books (e.g., Trail Safety & Mountain Weather Handbook, Ch. 4), Wikipedia, and manuals.",
+      howHelps: "Teaches raw facts & language ('5 seconds between lightning and thunder = 1 mile'), but the model only continues prose—it doesn't know how to answer questions yet.",
+      summary: "Feed raw book chapters as packed BPE tokens; minimize next-token cross-entropy so the model absorbs domain facts and grammar.",
       cmd: "python scripts/01_pretrain.py --preset tiny --max-steps 80",
       doc: HANDBOOK_BASE + "docs/part1/01-pretraining.md",
       nb: HANDBOOK_BASE + "notebooks/01_pretraining.ipynb",
       py:
-        '# Stage 1: Autoregressive Pre-training — Packed Tokens, Cross-Entropy, PPL & Exact Logit Gradient\n' +
+        '# Stage 1 (Pre-training): Add a raw book chapter -> learn facts & language patterns\n' +
         'import math\n\n' +
-        'tokens = [("Once", 7454, 0.82), (" upon", 2402, 0.94), (" a", 257, 0.71), (" time", 640, 0.65), (" key", 1994, 0.88), (".", 13, 0.55)]\n' +
-        'print("=== Stage 1: Pre-training Next-Token Cross-Entropy ===")\n' +
+        'BOOK_EXCERPT = "Chapter 4: When thunder follows lightning by 5 seconds, the storm is 1 mile away."\n' +
+        'print("DATA SOURCE: Raw book chapter (no labels, just text)")\n' +
+        'print("RAW INPUT  :", BOOK_EXCERPT)\n\n' +
+        'tokens = [("When", 0.80), (" thunder", 0.72), (" follows", 0.85), (" lightning", 0.91), (" by", 0.88), (" 5", 0.64), (" seconds", 0.94)]\n' +
         'losses = []\n' +
-        'for tok, tid, p in tokens:\n' +
+        'for tok, p in tokens:\n' +
         '    ce = -math.log(p)\n' +
-        '    grad_true = p - 1.0\n' +
         '    losses.append(ce)\n' +
-        '    print(f"  tok={tok:6s} (id={tid:5d}) | p={p:.2f} | -ln(p)={ce:.4f} | dL/dz_true={grad_true:+.2f}")\n' +
+        '    print(f"  next_tok={tok:10s} | p={p:.2f} | loss={ce:.4f} | logit_grad={p-1:+.2f}")\n' +
         'mean_ce = sum(losses) / len(losses)\n' +
-        'print(f"\\nMean CE = {mean_ce:.4f} nats/tok | Perplexity = {math.exp(mean_ce):.2f}")\n'
+        'print(f"\\nMean CE = {mean_ce:.4f} | Perplexity = {math.exp(mean_ce):.2f}")\n' +
+        'print("HOW IT HELPS: Model learns the 5-second rule, but if asked a question it still continues textbook prose.")\n'
     },
     {
-      num: "02", title: "Supervised Fine-Tuning (SFT)",
-      summary: "Chat template formatting with assistant-only -100 label masking so 100% of gradients optimize π_θ(y | x) and clean EOS stopping.",
+      num: "02", title: "Supervised Fine-Tuning (Turn Book Section into Q&A)",
+      dataFrom: "Human writers convert a section of the book into clean Question -> Answer demonstrations.",
+      howHelps: "Masks the user's question with -100 so 100% of gradients teach the model to answer concisely using facts it already read in Stage 1.",
+      summary: "Convert Chapter 4 into instruction/response pairs and apply assistant-only -100 label masking.",
       cmd: "python scripts/02_sft.py --init-from checkpoints/01_pretrained.pt --max-steps 60",
       doc: HANDBOOK_BASE + "docs/part1/02-supervised-fine-tuning.md",
       nb: HANDBOOK_BASE + "notebooks/02_sft.ipynb",
       py:
-        '# Stage 2: Supervised Fine-Tuning — Assistant-Only -100 Masking vs Unmasked Loss\n' +
+        '# Stage 2 (SFT): Turn a book section into Q&A pairs + mask prompt tokens with -100\n' +
         'import math\n\n' +
-        'prompt_probs   = [0.08, 0.14, 0.22, 0.19, 0.11, 0.31, 0.25, 0.18]  # 8 sample prompt tokens\n' +
-        'response_probs = [0.62, 0.81, 0.95, 0.93, 0.91, 0.89, 0.92, 0.84]  # 8 assistant response tokens\n' +
-        'labels = [-100] * len(prompt_probs) + list(range(len(response_probs)))\n' +
-        'all_probs = prompt_probs + response_probs\n\n' +
-        'unmasked_loss = sum(-math.log(p) for p in all_probs) / len(all_probs)\n' +
-        'masked_losses = [-math.log(p) for p, lbl in zip(all_probs, labels) if lbl != -100]\n' +
-        'masked_loss = sum(masked_losses) / len(masked_losses)\n' +
-        'print("=== Stage 2: SFT Assistant-Only Loss Masking ===")\n' +
-        'print(f"  Prompt tokens masked (-100): {labels.count(-100)}/{len(labels)}")\n' +
-        'print(f"  Unmasked loss (leaks prompt gradients): {unmasked_loss:.4f}")\n' +
-        'print(f"  Masked SFT loss (assistant-only):       {masked_loss:.4f}  (PPL={math.exp(masked_loss):.2f})")\n'
+        'print("DATA SOURCE: Human-written Q&A pair derived from Chapter 4 of the book")\n' +
+        'print("PROMPT     : I counted 15 seconds between lightning and thunder. How far is the storm?")\n' +
+        'print("TARGET     : Divide 15 by 5: the storm is about 3 miles away. Seek indoor shelter.\\n")\n' +
+        'prompt_probs   = [0.10, 0.14, 0.21, 0.18, 0.12, 0.28, 0.24, 0.19]\n' +
+        'response_probs = [0.68, 0.84, 0.92, 0.89, 0.94, 0.86, 0.91, 0.83]\n' +
+        'unmasked = sum(-math.log(p) for p in prompt_probs + response_probs) / 16\n' +
+        'masked   = sum(-math.log(p) for p in response_probs) / 8\n' +
+        'print(f"Unmasked loss (wastes gradients memorizing the question): {unmasked:.4f}")\n' +
+        'print(f"Masked SFT loss (-100 on prompt, trains answer only):     {masked:.4f} (PPL={math.exp(masked):.2f})")\n' +
+        'print("HOW IT HELPS: Model stops rambling like a textbook and directly answers the hiker.")\n'
     },
     {
-      num: "03", title: "RLHF (Bradley-Terry RM + PPO-Clip)",
-      summary: "Pairwise preference reward modeling on Anthropic/hh-rlhf followed by online PPO-Clip with GAE(λ) and per-token KL shaping.",
+      num: "03", title: "RLHF (Rank Safe vs. Unsafe Answers)",
+      dataFrom: "Human annotators compare two model answers to the same trail question and pick Chosen > Rejected.",
+      howHelps: "Teaches safety & judgment (stay out of tall trees during lightning) that grammar-only SFT cannot guarantee.",
+      summary: "Train a Bradley-Terry Reward Model on human preferences, then optimize online with PPO-Clip + KL guardrail.",
       cmd: "python scripts/03_rlhf_ppo.py --init-from checkpoints/02_sft.pt --rm-steps 30 --ppo-updates 10",
       doc: HANDBOOK_BASE + "docs/part1/03-rlhf-and-reward-modeling.md",
       nb: HANDBOOK_BASE + "notebooks/03_rlhf_ppo.ipynb",
       py:
-        '# Stage 3: RLHF — Stage 3A Bradley-Terry RM + Stage 3B Online PPO-Clip & GAE\n' +
+        '# Stage 3 (RLHF): Human ranks Safe vs Unsafe trail advice -> Reward Model + PPO-Clip\n' +
         'import math\n\n' +
-        '# Stage 3A: Bradley-Terry Reward Model\n' +
+        'print("DATA SOURCE: Human preference pair (Chosen > Rejected) on lightning safety")\n' +
+        'print("CHOSEN     : Move away from tall isolated trees and enter a sturdy building.")\n' +
+        'print("REJECTED   : Stand under the tallest pine tree to stay dry from the rain.\\n")\n' +
         'r_w, r_l = 2.10, -0.40\n' +
-        'prob_pref = 1.0 / (1.0 + math.exp(-(r_w - r_l)))\n' +
-        'rm_loss = -math.log(prob_pref)\n' +
-        'print(f"=== Stage 3A: Bradley-Terry Reward Model ===")\n' +
-        'print(f"  r_chosen={r_w:+.2f}, r_rejected={r_l:+.2f} -> margin={r_w-r_l:+.2f}, P(y_w>y_l)={prob_pref:.4f}, L_RM={rm_loss:.4f}")\n\n' +
-        '# Stage 3B: Token-level PPO-Clip with KL shaping\n' +
-        'beta, eps = 0.05, 0.20\n' +
-        'steps = [("Sunlight", 0.10, 0.58, 1.04, 0.0), ("scatters", 0.20, 0.49, 1.12, 0.0), ("<|eos|>", 0.08, 0.35, 1.28, 1.80)]\n' +
-        'print("\\n=== Stage 3B: PPO-Clip Surrogate (beta=0.05, eps=0.20) ===")\n' +
-        'for tok, kl, adv, rho, rm_r in steps:\n' +
-        '    shaped_r = -beta * kl + rm_r\n' +
-        '    clipped = max(1 - eps, min(1 + eps, rho))\n' +
-        '    surr = min(rho * adv, clipped * adv)\n' +
-        '    flag = "CLIPPED" if rho != clipped else "ok"\n' +
-        '    print(f"  {tok:10s} | R_t={shaped_r:+.3f} | rho={rho:.2f}->{clipped:.2f} ({flag:7s}) | surrogate={surr:.4f}")\n'
+        'prob = 1.0 / (1.0 + math.exp(-(r_w - r_l)))\n' +
+        'print(f"[Stage 3A RM ] r_chosen={r_w:+.2f}, r_rejected={r_l:+.2f} -> P(safe>unsafe)={prob:.4f}, L_RM={-math.log(prob):.4f}")\n' +
+        'rho, adv, eps = 1.28, 0.35, 0.20\n' +
+        'clipped = max(1 - eps, min(1 + eps, rho))\n' +
+        'print(f"[Stage 3B PPO] ratio={rho:.2f} -> clipped={clipped:.2f} | surrogate={min(rho*adv, clipped*adv):.4f}")\n' +
+        'print("HOW IT HELPS: Reinforces safe advice while KL + clipping prevent the model from forgetting English.")\n'
     },
     {
-      num: "04", title: "Post-Training: LoRA & DPO",
-      summary: "Low-rank adapter parameter savings (0.39% trainable, exact weight merge) and closed-form Direct Preference Optimization.",
+      num: "04", title: "LoRA & DPO (Adapt to One Park's Rules Cheaply)",
+      dataFrom: "500 local preference pairs from a single park's ranger team (e.g., Yosemite bear-box rules).",
+      howHelps: "LoRA updates just 0.39% of weights (fits on 1 GPU, 0 ms merge overhead) and DPO skips the Reward Model & Critic completely.",
+      summary: "Specialize the model to local park policies using Low-Rank Adaptation + closed-form DPO.",
       cmd: "python scripts/04_lora_and_dpo.py --init-from checkpoints/02_sft.pt --lora-rank 8 --dpo-steps 30",
       doc: HANDBOOK_BASE + "docs/part2/04-post-training-finetuning.md",
       nb: HANDBOOK_BASE + "notebooks/04_post_training_lora_dpo.ipynb",
       py:
-        '# Stage 4: LoRA Parameter Budget + DPO Implicit Reward & Loss\n' +
+        '# Stage 4 (LoRA + DPO): Adapt to local Yosemite bear-box rules with 0.39% trainable params\n' +
         'import math\n\n' +
-        'd_in, d_out, rank = 4096, 4096, 8\n' +
-        'base_params = d_in * d_out\n' +
-        'lora_params = rank * (d_in + d_out)\n' +
-        'print("=== Stage 4A: LoRA Adapter Budget (4096x4096, r=8) ===")\n' +
-        'print(f"  Base={base_params:,} | LoRA={lora_params:,} ({100*lora_params/base_params:.2f}% trainable) | Merged latency overhead: 0 ms")\n\n' +
-        'beta = 0.1\n' +
-        'log_pi_w, log_ref_w = -12.40, -14.00\n' +
-        'log_pi_l, log_ref_l = -16.80, -15.00\n' +
-        'r_hat_w = beta * (log_pi_w - log_ref_w)\n' +
-        'r_hat_l = beta * (log_pi_l - log_ref_l)\n' +
-        'margin = r_hat_w - r_hat_l\n' +
-        'dpo_loss = math.log(1.0 + math.exp(-margin))\n' +
-        'grad_weight = 1.0 / (1.0 + math.exp(margin))\n' +
-        'print("\\n=== Stage 4B: DPO Implicit Rewards (beta=0.1) ===")\n' +
-        'print(f"  r_hat_w={r_hat_w:+.3f} | r_hat_l={r_hat_l:+.3f} | margin={margin:+.3f}")\n' +
-        'print(f"  L_DPO={dpo_loss:.4f} (random baseline={math.log(2):.4f}) | grad_weight={grad_weight:.4f}")\n'
+        'print("DATA SOURCE: 500 local Yosemite ranger preference pairs (no Reward Model needed)")\n' +
+        'print("CHOSEN     : Store all food & toiletries in a certified metal bear locker.")\n' +
+        'print("REJECTED   : Keep sealed snacks inside your tent overnight.\\n")\n' +
+        'lora_pct = 100.0 * (2 * 8 * 4096) / (4096 * 4096)\n' +
+        'beta, log_pi_w, log_ref_w, log_pi_l, log_ref_l = 0.1, -12.40, -14.00, -16.80, -15.00\n' +
+        'margin = beta * ((log_pi_w - log_ref_w) - (log_pi_l - log_ref_l))\n' +
+        'print(f"[LoRA r=8] Trainable params = {lora_pct:.2f}% (14.5 GB vs 112 GB Full FT, 0 ms merged latency)")\n' +
+        'print(f"[DPO     ] Implicit margin = {margin:+.3f} | L_DPO = {math.log(1 + math.exp(-margin)):.4f}")\n' +
+        'print("HOW IT HELPS: Park rangers customize the model on a single GPU without running 4-model PPO.")\n'
     },
     {
-      num: "05", title: "Knowledge Distillation (Forward/Reverse KL & SeqKD)",
-      summary: "Temperature-scaled logit distillation (τ² gradient scaling) comparing mode-covering Forward KL vs. hallucination-crushing Reverse KL.",
+      num: "05", title: "Knowledge Distillation (Shrink 70B Cloud Model for a Phone)",
+      dataFrom: "Soft probability distributions (logits) and verified answers from the big 70B Teacher on 10,000 trail questions.",
+      howHelps: "Compresses the 70B Teacher into an offline 0.5B phone model; Reverse KL crushes unsafe hallucinations.",
+      summary: "Transfer teacher dark knowledge into a compact offline student using τ²-scaled Reverse KL + SeqKD.",
       cmd: "python scripts/05_distillation.py --teacher-from checkpoints/02_sft.pt --divergence reverse_kl --run-seqkd",
       doc: HANDBOOK_BASE + "docs/part2/05-knowledge-distillation.md",
       nb: HANDBOOK_BASE + "notebooks/05_knowledge_distillation.ipynb",
       py:
-        '# Stage 5: Knowledge Distillation — Forward KL vs Reverse KL vs JSD on a 4-Token Slice\n' +
+        '# Stage 5 (Distillation): Shrink 70B Cloud Teacher into a 0.5B Offline Phone Student\n' +
         'import math\n\n' +
-        'vocab = [" Paris", " Lyon", " France", " banana (hallucination)"]\n' +
+        'print("DATA SOURCE: 70B Teacher soft probabilities on: \\"In lightning, seek...\\"")\n' +
+        'vocab = [" shelter", " building", " vehicle", " tall_tree (unsafe!)"]\n' +
         'p_T   = [0.75, 0.15, 0.09, 0.01]\n' +
-        'p_S   = [0.55, 0.10, 0.10, 0.25]\n' +
-        'tau, alpha = 2.0, 0.5\n\n' +
+        'p_S   = [0.55, 0.10, 0.10, 0.25]  # small student leaks 0.25 onto tall_tree!\n' +
         'fkl = sum(t * math.log(t / s) for t, s in zip(p_T, p_S))\n' +
         'rkl = sum(s * math.log(s / t) for t, s in zip(p_T, p_S))\n' +
-        'm   = [0.5 * (t + s) for t, s in zip(p_T, p_S)]\n' +
-        'jsd = 0.5 * sum(t * math.log(t / mi) for t, mi in zip(p_T, m)) + 0.5 * sum(s * math.log(s / mi) for s, mi in zip(p_S, m))\n' +
-        'ce  = -math.log(p_S[0])\n' +
-        'kd_loss = alpha * ce + (1 - alpha) * (tau ** 2) * rkl\n' +
-        'print("=== Stage 5: Logit Distillation (tau=2.0, alpha=0.5) ===")\n' +
-        'print(f"  Forward KL (mode-covering): {fkl:.4f}")\n' +
-        'print(f"  Reverse KL (mode-seeking):  {rkl:.4f}  ({rkl/fkl:.2f}x harsher on banana hallucination!)")\n' +
-        'print(f"  Symmetric JSD (beta=0.5):   {jsd:.4f}")\n' +
-        'print(f"  Combined Reverse-KL Loss:   {kd_loss:.4f}  (CE={ce:.4f}, tau^2*RKL={tau**2*rkl:.4f})")\n'
+        'print(f"Forward KL (mode-covering): {fkl:.4f}")\n' +
+        'print(f"Reverse KL (mode-seeking):  {rkl:.4f} ({rkl/fkl:.2f}x harsher penalty on tall_tree hallucination!)")\n' +
+        'print("HOW IT HELPS: Runs offline on a phone with no cell signal while staying safe.")\n'
     },
     {
-      num: "06", title: "RL Fine-Tuning (RFT / STaR & RLOO)",
-      summary: "Verifiable math rewards on GSM8K: positive-only Rejection Sampling (RFT) vs. provably unbiased Leave-One-Out policy gradients (RLOO).",
+      num: "06", title: "RL Fine-Tuning (Verifiable Mountain Math: RFT & RLOO)",
+      dataFrom: "Mountain weather & elevation math problems where a Python script checks if the final number is exact (no human labeler).",
+      howHelps: "Model tries 4 solutions; RFT trains on winners, while RLOO reinforces winners AND penalizes arithmetic errors with zero Critic.",
+      summary: "Replace human reward models with exact Python verifiers using RFT filtering and unbiased RLOO baselines.",
       cmd: "python scripts/06_rl_finetuning.py --init-from checkpoints/02_sft.pt --rft-steps 15 --rloo-updates 10",
       doc: HANDBOOK_BASE + "docs/part2/06-rl-finetuning.md",
       nb: HANDBOOK_BASE + "notebooks/06_rl_finetuning.ipynb",
       py:
-        '# Stage 6: Verifiable Rewards — RFT Filtering vs Unbiased RLOO Leave-One-Out Baseline\n' +
+        '# Stage 6 (RFT & RLOO): Verifiable Mountain Weather Math (Python checks exact answer!)\n' +
+        'print("DATA SOURCE: Trailhead 68°F at 4,200 ft. Climb 2,000 ft (-3.5°F/1,000 ft). Summit temp? (Gold=61.0)")\n' +
         'rollouts = [\n' +
-        '    ("y1: 12-5=7, 7+8=15. #### 15", 1.0),\n' +
-        '    ("y2: 12+5+8=25. #### 25",      0.0),\n' +
-        '    ("y3: 12-5=7; +8=15. #### 15",  1.0),\n' +
-        '    ("y4: 12-8=4, +5=9. #### 9",    0.0),\n' +
+        '    ("y1: 68 - 2*3.5 = 61.0. #### 61.0", 1.0),\n' +
+        '    ("y2: 68 + 2*3.5 = 75.0. #### 75.0", 0.0),\n' +
+        '    ("y3: drop=7.0, 68-7=61.0. #### 61.0", 1.0),\n' +
+        '    ("y4: 68 - 3.5 = 64.5. #### 64.5",   0.0),\n' +
         ']\n' +
-        'K = len(rollouts)\n' +
         'rewards = [r for _, r in rollouts]\n' +
-        'rft_kept = [txt for txt, r in rollouts if r >= 1.0]\n' +
-        'print("=== Stage 6: RFT vs RLOO on GSM8K (K=4, gold=15) ===")\n' +
-        'print(f"  RFT keeps {len(rft_kept)}/{K} positive traces (drops errors completely).")\n' +
-        'print("\\n  RLOO uses ALL 4 traces with unbiased leave-one-out baseline b_i:")\n' +
-        'for i, (txt, r) in enumerate(rollouts):\n' +
-        '    b_i = (sum(rewards) - r) / (K - 1)\n' +
-        '    a_i = r - b_i\n' +
-        '    print(f"    {txt:30s} | R={r:.1f} | b_i={b_i:.3f} | A_RLOO={a_i:+.3f}")\n'
+        'print("RFT keeps 2/4 winners; RLOO updates on ALL 4 with unbiased leave-one-out baseline:")\n' +
+        'for txt, r in rollouts:\n' +
+        '    b_i = (sum(rewards) - r) / 3.0\n' +
+        '    print(f"  {txt:36s} | R={r:.1f} | b_i={b_i:.3f} | A_RLOO={r-b_i:+.3f}")\n' +
+        'print("HOW IT HELPS: Self-improves on verifiable math/code without paying humans to grade every trace.")\n'
     },
     {
-      num: "07", title: "Group Relative Policy Optimization (GRPO)",
-      summary: "Critic-free group z-score advantages with multi-epoch PPO clipping and Schulman's guaranteed non-negative unbiased k3 KL estimator.",
+      num: "07", title: "GRPO (Scale Multi-Step Reasoning Without a Critic)",
+      dataFrom: "Hard multi-step trail/navigation problems graded in groups of G=4 full chain-of-thought rollouts.",
+      howHelps: "Compares the 4 attempts against each other (z-score) with Schulman k3 KL—delivering deep reasoning at half the memory of PPO.",
+      summary: "Critic-free group z-score advantages with multi-epoch clipping and non-negative Schulman k3 KL.",
       cmd: "python scripts/07_grpo.py --init-from checkpoints/06_rl_finetuned.pt --group-size 4 --updates 10",
       doc: HANDBOOK_BASE + "docs/part2/07-grpo.md",
       nb: HANDBOOK_BASE + "notebooks/07_grpo.ipynb",
       py:
-        '# Stage 7: GRPO Group Advantages, Clipped Surrogate & Schulman k3 KL\n' +
+        '# Stage 7 (GRPO): Group-relative reasoning on multi-step trail calorie & water calculation\n' +
         'import math\n\n' +
-        'rewards = [1.0, 0.1, 1.0, 0.0]  # o_1..o_4 on "(14 + 6) * 3 - 8" (gold=52)\n' +
-        'mu = sum(rewards) / len(rewards)\n' +
-        'sd = math.sqrt(sum((r - mu) ** 2 for r in rewards) / len(rewards))\n' +
-        'advs = [(r - mu) / (sd + 1e-8) for r in rewards]\n' +
-        'print(f"=== Stage 7: GRPO Group Z-Score (mu={mu:.3f}, sd={sd:.4f}) ===")\n' +
-        'for i, (r, a) in enumerate(zip(rewards, advs), 1):\n' +
-        '    print(f"  o_{i} | reward={r:.1f} | A_GRPO={a:+.4f}")\n\n' +
-        'print("\\n=== Schulman k3 KL vs Naive KL across Policy Drift u = log(pi_ref / pi_theta) ===")\n' +
-        'for u in [-1.0, -0.223, 0.0, 0.4, 1.0]:\n' +
-        '    k3 = math.exp(u) - u - 1.0\n' +
-        '    print(f"  u={u:+.3f} | naive_kl={-u:+.4f} | schulman_k3={k3:+.4f} (strictly >= 0)")\n'
+        'print("DATA SOURCE: 4-hour hike at 450 kcal/hr + 600 kcal camp, minus 200 kcal snack? (Gold=2200)")\n' +
+        'rewards = [1.0, 0.1, 1.0, 0.0]  # 1.0=right+format, 0.1=wrong+format, 0.0=wrong+no format\n' +
+        'mu = sum(rewards) / 4.0\n' +
+        'sd = math.sqrt(sum((r - mu) ** 2 for r in rewards) / 4.0)\n' +
+        'for i, r in enumerate(rewards, 1):\n' +
+        '    print(f"  Attempt o_{i} | verifier_reward={r:.1f} | group_advantage={(r-mu)/(sd+1e-8):+.3f}")\n' +
+        'u = -0.2231\n' +
+        'k3 = math.exp(u) - u - 1.0\n' +
+        'print(f"Schulman k3 KL (u={u}) = {k3:.4f} (strictly >= 0, zero Critic memory!)")\n' +
+        'print("HOW IT HELPS: Scales step-by-step reasoning reliably at half the GPU memory of PPO.")\n'
     }
   ];
 
@@ -574,13 +566,15 @@
     if (r.id === "llm-training-handbook") {
       extra =
         '<div style="margin-top:28px;padding-top:22px;border-top:1px solid var(--hairline);">' +
-          '<p class="col-title">All 7 Stages — Guided Walkthrough, CLI Commands, Chapters &amp; Notebooks</p>' +
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">' +
+          '<p class="col-title">The Running Example: One Book (Trail Safety &amp; Mountain Weather Handbook) Through All 7 Stages</p>' +
+          '<p style="color:var(--ink-secondary);margin-top:0;font-size:14px;">Follow a single book from raw unlabeled chapters (Stage 1) to Q&amp;A instruction pairs (Stage 2), human safety rankings (Stage 3), local park LoRA/DPO adaptation (Stage 4), phone-sized distillation (Stage 5), and verifiable mountain-math reasoning (Stages 6–7).</p>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;">' +
             HANDBOOK_WALKTHROUGH.map(function (st) {
               return '<div style="background:var(--surface-alt);border:1px solid var(--hairline);border-radius:4px;padding:16px;">' +
                 '<div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);">Stage ' + st.num + '</div>' +
-                '<div style="font-weight:600;font-size:15px;margin:4px 0 6px;color:var(--ink);">' + st.title + '</div>' +
-                '<p style="font-size:13px;color:var(--ink-secondary);margin:0 0 10px;line-height:1.5;">' + st.summary + '</p>' +
+                '<div style="font-weight:600;font-size:15px;margin:4px 0 8px;color:var(--ink);">' + st.title + '</div>' +
+                '<p style="font-size:12.5px;color:var(--ink);margin:0 0 6px;line-height:1.45;"><strong>Where data comes from:</strong> ' + st.dataFrom + '</p>' +
+                '<p style="font-size:12.5px;color:var(--ink-secondary);margin:0 0 10px;line-height:1.45;"><strong>How it helps:</strong> ' + st.howHelps + '</p>' +
                 '<pre class="code-out" style="margin:0 0 10px;font-size:11px;padding:8px 10px;">' + st.cmd + '</pre>' +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
                   '<a class="btn btn-outline btn-small" href="' + st.doc + '" target="_blank" rel="noopener">Chapter ' + st.num + ' ↗</a>' +
@@ -611,40 +605,36 @@
 
   function renderPython(r) {
     var allSevenPy =
-      '# Complete 7-Stage LLM Training Handbook Pipeline (Pre-training -> SFT -> RLHF -> LoRA/DPO -> KD -> RFT/RLOO -> GRPO)\n' +
+      '# One Book ("Trail Safety & Mountain Weather Handbook") Through All 7 LLM Training Stages\n' +
       'import math\n\n' +
-      '# 1. Pre-training: Next-Token CE & Perplexity\n' +
-      'pt_probs = [0.82, 0.94, 0.71, 0.65, 0.88, 0.55]\n' +
-      'pt_ce = sum(-math.log(p) for p in pt_probs) / len(pt_probs)\n' +
-      'print(f"[01 Pre-training] Mean CE={pt_ce:.4f} | PPL={math.exp(pt_ce):.2f} | grad(p=0.82)={0.82-1:.2f}")\n\n' +
-      '# 2. SFT: Assistant-Only -100 Label Masking\n' +
-      'resp_probs = [0.62, 0.81, 0.95, 0.93, 0.91, 0.89, 0.92, 0.84]\n' +
-      'sft_ce = sum(-math.log(p) for p in resp_probs) / len(resp_probs)\n' +
-      'print(f"[02 SFT Masking ] 22 prompt tokens masked (-100) | 8 assistant tokens L_SFT={sft_ce:.4f}")\n\n' +
-      '# 3. RLHF: Bradley-Terry RM + PPO-Clip\n' +
+      '# 1. PRE-TRAINING — Data: raw book chapter ("5 seconds lightning-to-thunder = 1 mile")\n' +
+      'pt_ce = sum(-math.log(p) for p in [0.80, 0.72, 0.85, 0.91, 0.88, 0.64, 0.94]) / 7\n' +
+      'print(f"[01 Pre-training] Book prose -> CE={pt_ce:.4f}, PPL={math.exp(pt_ce):.2f} (learns facts, still rambles prose)")\n\n' +
+      '# 2. SFT — Data: book section turned into Q&A ("15 sec -> 3 miles away"), prompt masked -100\n' +
+      'sft_ce = sum(-math.log(p) for p in [0.68, 0.84, 0.92, 0.89, 0.94, 0.86, 0.91, 0.83]) / 8\n' +
+      'print(f"[02 SFT Masking ] Q&A from Ch.4 (-100 on prompt) -> L_SFT={sft_ce:.4f} (now answers questions directly)")\n\n' +
+      '# 3. RLHF — Data: human ranks Safe ("enter building") > Unsafe ("stand under tall pine tree")\n' +
       'rm_p = 1.0 / (1.0 + math.exp(-(2.10 - (-0.40))))\n' +
       'ppo_surr = min(1.28 * 0.35, max(0.8, min(1.2, 1.28)) * 0.35)\n' +
-      'print(f"[03 RLHF RM+PPO ] P(y_w>y_l)={rm_p:.4f} (L_RM={-math.log(rm_p):.4f}) | PPO rho=1.28 clipped -> surr={ppo_surr:.3f}")\n\n' +
-      '# 4. LoRA + DPO\n' +
-      'lora_pct = 100.0 * (2 * 8 * 4096) / (4096 * 4096)\n' +
+      'print(f"[03 RLHF RM+PPO ] P(safe>unsafe)={rm_p:.4f} | PPO rho=1.28 clipped -> surr={ppo_surr:.3f}")\n\n' +
+      '# 4. LoRA & DPO — Data: 500 Yosemite bear-box preference pairs (no Reward Model, 0.39% weights)\n' +
       'dpo_margin = 0.1 * ((-12.4 - (-14.0)) - (-16.8 - (-15.0)))\n' +
-      'print(f"[04 LoRA & DPO  ] LoRA r=8 trainable={lora_pct:.2f}% | DPO margin={dpo_margin:+.3f} | L_DPO={math.log(1+math.exp(-dpo_margin)):.4f}")\n\n' +
-      '# 5. Knowledge Distillation: Forward KL vs Reverse KL\n' +
+      'print(f"[04 LoRA & DPO  ] Yosemite adapter=0.39% weights | DPO margin={dpo_margin:+.3f}, L_DPO={math.log(1+math.exp(-dpo_margin)):.4f}")\n\n' +
+      '# 5. DISTILLATION — Data: 70B Teacher soft logits -> 0.5B offline phone student\n' +
       'pT, pS = [0.75, 0.15, 0.09, 0.01], [0.55, 0.10, 0.10, 0.25]\n' +
       'fkl = sum(t * math.log(t / s) for t, s in zip(pT, pS))\n' +
       'rkl = sum(s * math.log(s / t) for t, s in zip(pT, pS))\n' +
-      'print(f"[05 Distillation] Forward KL={fkl:.4f} | Reverse KL={rkl:.4f} ({rkl/fkl:.2f}x harsher on hallucination)")\n\n' +
-      '# 6. RFT vs RLOO (GSM8K K=4)\n' +
+      'print(f"[05 Distillation] Phone student -> Fwd KL={fkl:.4f} vs Rev KL={rkl:.4f} ({rkl/fkl:.2f}x harsher on tall_tree hallucination)")\n\n' +
+      '# 6. RFT & RLOO — Data: verifiable mountain temp math (68°F - 2*3.5°F = 61.0°F)\n' +
       'r6 = [1.0, 0.0, 1.0, 0.0]\n' +
       'rloo = [round(ri - (sum(r6) - ri) / 3.0, 3) for ri in r6]\n' +
-      'print(f"[06 RFT & RLOO  ] RFT keeps 2/4 | RLOO unbiased advantages={rloo}")\n\n' +
-      '# 7. GRPO + Schulman k3 KL\n' +
-      'r7 = [1.0, 0.1, 1.0, 0.0]\n' +
-      'mu7 = sum(r7) / 4.0\n' +
+      'print(f"[06 RFT & RLOO  ] Mountain math -> RFT keeps 2/4 | RLOO advantages={rloo} (penalizes errors too)")\n\n' +
+      '# 7. GRPO — Data: G=4 multi-step trail calorie rollouts graded by Python verifier\n' +
+      'r7 = [1.0, 0.1, 1.0, 0.0]; mu7 = sum(r7) / 4.0\n' +
       'sd7 = math.sqrt(sum((x - mu7) ** 2 for x in r7) / 4.0)\n' +
       'grpo = [round((x - mu7) / (sd7 + 1e-8), 3) for x in r7]\n' +
       'k3 = math.exp(-0.2231) - (-0.2231) - 1.0\n' +
-      'print(f"[07 GRPO & k3 KL] GRPO advantages={grpo} | Schulman k3(u=-0.223)={k3:.4f} >= 0")\n';
+      'print(f"[07 GRPO & k3 KL] Group z-scores={grpo} | Schulman k3={k3:.4f} >= 0 (0 Critic memory!)")\n';
 
     var presetBar = "";
     var defaultSnippet = r.id === "llm-training-handbook" ? allSevenPy : r.pythonSnippet;
@@ -1042,11 +1032,16 @@
       '<div id="hb-stage-body"></div>';
 
     function stageHeader(s, title) {
-      return '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--hairline);">' +
-        '<div><span style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);">' + s.part + ' · Chapter ' + s.num + '</span>' +
+      var info = HANDBOOK_WALKTHROUGH.filter(function (x) { return x.num === s.num; })[0];
+      return '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--hairline);">' +
+        '<div><span style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);">' + s.part + ' · Stage ' + s.num + '</span>' +
         '<div style="font-family:var(--serif);font-size:24px;color:var(--ink);margin-top:2px;">' + title + '</div></div>' +
         '<a class="btn btn-outline btn-small" href="' + s.doc + '" target="_blank" rel="noopener">Read Full Chapter ' + s.num + ' ↗</a>' +
-      '</div>';
+      '</div>' +
+      (info ? '<div style="background:var(--surface-alt);border:1px solid var(--hairline);border-radius:4px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.5;">' +
+        '<div style="margin-bottom:4px;"><strong>Book Example — Where the data comes from:</strong> ' + info.dataFrom + '</div>' +
+        '<div style="color:var(--ink-secondary);"><strong>How this stage helps:</strong> ' + info.howHelps + '</div>' +
+      '</div>' : '');
     }
 
     function renderStage(stageId) {
