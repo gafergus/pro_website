@@ -427,14 +427,25 @@ pre.code-out {
   font: 12.5px/1.55 var(--mono);
   padding: 16px;
   border-radius: 3px;
-  overflow-x: auto;
+  overflow: auto;
   margin: 14px 0 0;
   white-space: pre-wrap;
 }
 
+pre.code-out.py-output {
+  resize: vertical;
+  min-height: 160px;
+}
+
+pre.code-out.py-output.expanded {
+  min-height: 360px;
+  height: 360px;
+}
+
 textarea.py-editor {
   width: 100%;
-  min-height: 240px;
+  min-height: 280px;
+  resize: vertical;
   background: #1a1a19;
   color: #eceae4;
   border: 1px solid #2e2e2c;
@@ -442,6 +453,18 @@ textarea.py-editor {
   padding: 16px;
   font: 13px/1.55 var(--mono);
   margin-bottom: 12px;
+}
+
+textarea.py-editor.expanded {
+  min-height: 540px;
+  height: 540px;
+}
+
+.py-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .data-table {

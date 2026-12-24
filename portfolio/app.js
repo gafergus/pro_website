@@ -317,6 +317,8 @@
   var activeId = REPOS[0].id;
   var activeTab = "sandbox";
   var pyodideInstance = null;
+  var pyFontSize = 13;
+  var pyExpanded = false;
 
   var selectEl = document.getElementById("repo-select");
   var metaEl = document.getElementById("selector-meta");
@@ -651,18 +653,41 @@
     workspaceEl.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">' +
         '<p class="col-title" style="margin:0;">In-Browser CPython (Pyodide WebAssembly)</p>' +
-        '<span class="ts" id="py-status">' + (pyodideInstance ? "Runtime loaded" : "Loads on first run (~4s)") + '</span>' +
+        '<div class="py-toolbar">' +
+          '<button type="button" class="btn btn-outline btn-small" id="py-font-dec" title="Decrease text size">A−</button>' +
+          '<span class="ts" id="py-font-lbl">' + pyFontSize + 'px</span>' +
+          '<button type="button" class="btn btn-outline btn-small" id="py-font-inc" title="Increase text size">A+</button>' +
+          '<button type="button" class="btn btn-outline btn-small" id="py-expand">' + (pyExpanded ? "Collapse Boxes" : "Expand Boxes") + '</button>' +
+          '<span class="ts" id="py-status">' + (pyodideInstance ? "Runtime loaded" : "Loads on first run (~4s)") + '</span>' +
+        '</div>' +
       '</div>' +
       presetBar +
-      '<textarea id="py-code" class="py-editor"></textarea>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+      '<textarea id="py-code" class="py-editor' + (pyExpanded ? ' expanded' : '') + '"></textarea>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
         '<button type="button" class="btn" id="py-run">Run Python</button>' +
         '<button type="button" class="btn btn-outline" id="py-reset">Reset Code</button>' +
+        '<span class="ts">Tip: Drag the bottom-right corner of either box to resize freely.</span>' +
       '</div>' +
-      '<pre class="code-out" id="py-out">Click "Run Python" to execute this snippet directly in your browser.</pre>';
+      '<pre class="code-out py-output' + (pyExpanded ? ' expanded' : '') + '" id="py-out">Click "Run Python" to execute this snippet directly in your browser.</pre>';
+
+    var codeEl = document.getElementById("py-code");
+    var outBoxEl = document.getElementById("py-out");
+    function applyPyViewPrefs() {
+      codeEl.style.fontSize = pyFontSize + "px";
+      outBoxEl.style.fontSize = pyFontSize + "px";
+      document.getElementById("py-font-lbl").textContent = pyFontSize + "px";
+      codeEl.classList.toggle("expanded", pyExpanded);
+      outBoxEl.classList.toggle("expanded", pyExpanded);
+      if (!pyExpanded) { codeEl.style.height = ""; outBoxEl.style.height = ""; }
+      document.getElementById("py-expand").textContent = pyExpanded ? "Collapse Boxes" : "Expand Boxes";
+    }
+    applyPyViewPrefs();
+    document.getElementById("py-font-dec").addEventListener("click", function () { pyFontSize = Math.max(11, pyFontSize - 2); applyPyViewPrefs(); });
+    document.getElementById("py-font-inc").addEventListener("click", function () { pyFontSize = Math.min(24, pyFontSize + 2); applyPyViewPrefs(); });
+    document.getElementById("py-expand").addEventListener("click", function () { pyExpanded = !pyExpanded; applyPyViewPrefs(); });
 
     var currentDefault = defaultSnippet;
-    document.getElementById("py-code").value = currentDefault;
+    codeEl.value = currentDefault;
     if (r.id === "llm-training-handbook") {
       var pyBtns = document.querySelectorAll("#py-stage-bar button");
       for (var k = 0; k < pyBtns.length; k++) {
