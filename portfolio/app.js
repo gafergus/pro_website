@@ -753,91 +753,379 @@
     run(false);
   }
 
-  // 4. LLM Training Handbook — Live GRPO Advantage Bar Chart + Schulman k3 KL Convexity Curve SVG
+  // 4. LLM Training Handbook — Complete 7-Stage Interactive Explorer (Pre-training -> GRPO)
   function sandboxGRPO() {
+    var DOC_BASE = "https://github.com/gafergus/llm-training-handbook/blob/main/docs/";
+    var STAGES = [
+      { id: "ch1", num: "01", label: "Pre-training", doc: DOC_BASE + "part1/01-pretraining.md", part: "Part I · Foundation" },
+      { id: "ch2", num: "02", label: "SFT Masking", doc: DOC_BASE + "part1/02-supervised-fine-tuning.md", part: "Part I · Foundation" },
+      { id: "ch3", num: "03", label: "RLHF (RM+PPO)", doc: DOC_BASE + "part1/03-rlhf-and-reward-modeling.md", part: "Part I · Foundation" },
+      { id: "ch4", num: "04", label: "LoRA & DPO", doc: DOC_BASE + "part2/04-post-training-finetuning.md", part: "Part II · Post-Training" },
+      { id: "ch5", num: "05", label: "Distillation", doc: DOC_BASE + "part2/05-knowledge-distillation.md", part: "Part II · Post-Training" },
+      { id: "ch6", num: "06", label: "RFT & RLOO", doc: DOC_BASE + "part2/06-rl-finetuning.md", part: "Part II · Post-Training" },
+      { id: "ch7", num: "07", label: "GRPO & k3 KL", doc: DOC_BASE + "part2/07-grpo.md", part: "Part II · Post-Training" }
+    ];
+    var activeStage = "ch1";
+
     workspaceEl.innerHTML =
       introHTML(
-        "Group Relative Policy Optimization (GRPO, DeepSeekMath / DeepSeek-R1) eliminates PPO's memory-heavy Critic network by normalizing rewards within a group of G sampled rollouts, regularized by Schulman's unbiased non-negative k3 KL estimator.",
+        "Explore all <strong>7 stages</strong> of the LLM Training Handbook — from autoregressive Pre-training and assistant-only SFT through RLHF (Reward Modeling + PPO-Clip), LoRA &amp; DPO, Knowledge Distillation, RFT/RLOO, and GRPO. Each stage lets you manipulate live parameters and inspect exact Raw Input → Plugged-in Numbers → Raw Output traces.",
         [
-          "Drag <strong>o₁–o₄ Reward</strong> sliders to see how rollouts above the group mean get positive green advantages (reinforced) and below-mean rollouts get negative red advantages (suppressed).",
-          "Set all four rewards equal (e.g., all <code>0.00</code>) to see every advantage vanish to zero — automatically skipping uninformative prompts.",
-          "Slide <strong>Policy Log-Ratio u</strong> left and right across zero to verify that Schulman's <code>exp(u) - u - 1</code> curve stays strictly non-negative everywhere."
+          "Click any of the <strong>7 Stage buttons</strong> below to switch techniques and see its live mathematical visualizer.",
+          "Drag sliders or toggle masks to watch losses, gradients, VRAM budgets, KL divergences, and advantages recompute in real time.",
+          "Open any stage's <strong>Full Chapter on GitHub</strong> for derivations, pseudocode, and runnable PyTorch scripts."
         ]
       ) +
-      '<div class="two-col">' +
-        '<div>' +
-          '<p class="col-title">GRPO Group Rewards (G=4) &amp; Policy Drift</p>' +
-          '<div class="field-row">' +
-            '<div class="field"><label for="g-r1">o₁ Reward: <strong id="g-l1">1.25</strong></label><input id="g-r1" type="range" min="0" max="1.5" step="0.25" value="1.25" /></div>' +
-            '<div class="field"><label for="g-r2">o₂ Reward: <strong id="g-l2">0.25</strong></label><input id="g-r2" type="range" min="0" max="1.5" step="0.25" value="0.25" /></div>' +
-          '</div>' +
-          '<div class="field-row">' +
-            '<div class="field"><label for="g-r3">o₃ Reward: <strong id="g-l3">0.00</strong></label><input id="g-r3" type="range" min="0" max="1.5" step="0.25" value="0.00" /></div>' +
-            '<div class="field"><label for="g-r4">o₄ Reward: <strong id="g-l4">0.00</strong></label><input id="g-r4" type="range" min="0" max="1.5" step="0.25" value="0.00" /></div>' +
-          '</div>' +
-          '<div class="field"><label for="g-u">Policy Log-Ratio u = log(π_ref / π_θ): <strong id="g-u-lbl">-0.40</strong></label>' +
-            '<input id="g-u" type="range" min="-1.6" max="1.6" step="0.1" value="-0.4" /></div>' +
-          '<button type="button" class="btn" id="g-run">Recompute Curves</button>' +
-        '</div>' +
-        '<div class="output-panel" id="g-panel"><div id="g-out"></div></div>' +
+      '<div class="preset-row" id="hb-stage-bar" style="margin-bottom:18px;">' +
+        STAGES.map(function (s) {
+          return '<button type="button" class="btn btn-small ' + (s.id === activeStage ? '' : 'btn-outline') + '" data-stage="' + s.id + '">' + s.num + '. ' + s.label + '</button>';
+        }).join("") +
+      '</div>' +
+      '<div id="hb-stage-body"></div>';
+
+    function stageHeader(s, title) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--hairline);">' +
+        '<div><span style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-muted);">' + s.part + ' · Chapter ' + s.num + '</span>' +
+        '<div style="font-family:var(--serif);font-size:24px;color:var(--ink);margin-top:2px;">' + title + '</div></div>' +
+        '<a class="btn btn-outline btn-small" href="' + s.doc + '" target="_blank" rel="noopener">Read Full Chapter ' + s.num + ' ↗</a>' +
       '</div>';
-
-    function run(isClick) {
-      var rs = [1, 2, 3, 4].map(function (i) {
-        var v = Number(document.getElementById("g-r" + i).value);
-        document.getElementById("g-l" + i).textContent = v.toFixed(2);
-        return v;
-      });
-      var mean = (rs[0] + rs[1] + rs[2] + rs[3]) / 4;
-      var std = Math.sqrt(rs.reduce(function (a, r) { return a + Math.pow(r - mean, 2); }, 0) / 4);
-      var advs = rs.map(function (r) { return (r - mean) / (std + 1e-6); });
-      var u = Number(document.getElementById("g-u").value);
-      document.getElementById("g-u-lbl").textContent = u.toFixed(2);
-      var k3 = Math.exp(u) - u - 1;
-
-      // Build Schulman k3 curve SVG (u in [-1.6, 1.6])
-      var pts = [];
-      for (var t = -1.6; t <= 1.61; t += 0.1) {
-        var cx = 36 + ((t + 1.6) / 3.2) * 360;
-        var yv = Math.exp(t) - t - 1;
-        var cy = 128 - Math.min(2.5, yv) * 42;
-        pts.push(cx.toFixed(1) + "," + cy.toFixed(1));
-      }
-      var dotX = 36 + ((u + 1.6) / 3.2) * 360;
-      var dotY = 128 - Math.min(2.5, k3) * 42;
-
-      var advSvg =
-        '<svg viewBox="0 0 420 110" style="width:100%;height:auto;display:block;margin-bottom:12px;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
-          '<line x1="210" y1="8" x2="210" y2="100" stroke="#cfc9be" />' +
-          advs.map(function (a, i) {
-            var y = 14 + i * 22;
-            var w = Math.min(130, Math.abs(a) * 60);
-            var x = a >= 0 ? 210 : (210 - w);
-            return '<text x="14" y="' + (y + 12) + '" font-size="11" fill="#595854" font-family="monospace">o_' + (i + 1) + '</text>' +
-              '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + Math.max(2, w).toFixed(1) + '" height="14" rx="2" fill="' + (a >= 0 ? "#1f513f" : "#9f2d2d") + '" />' +
-              '<text x="' + (a >= 0 ? 216 + w : 204 - w).toFixed(1) + '" y="' + (y + 11) + '" text-anchor="' + (a >= 0 ? "start" : "end") + '" font-size="10.5" font-family="monospace" fill="#161615">' + (a >= 0 ? "+" : "") + a.toFixed(2) + '</text>';
-          }).join("") +
-        '</svg>';
-
-      var k3Svg =
-        '<svg viewBox="0 0 420 148" style="width:100%;height:auto;display:block;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
-          '<line x1="36" y1="128" x2="396" y2="128" stroke="#cfc9be" />' +
-          '<line x1="216" y1="16" x2="216" y2="128" stroke="#e4e1da" stroke-dasharray="3 3" />' +
-          '<polyline fill="none" stroke="#1f513f" stroke-width="2.2" points="' + pts.join(" ") + '" />' +
-          '<circle cx="' + dotX.toFixed(1) + '" cy="' + dotY.toFixed(1) + '" r="6" fill="#161615" stroke="#fff" stroke-width="2" />' +
-          '<text x="44" y="24" font-size="10.5" fill="#1f513f" font-family="Inter,sans-serif" font-weight="600">Schulman k3 KL = exp(u) - u - 1  (strictly ≥ 0)</text>' +
-          '<text x="216" y="142" text-anchor="middle" font-size="10" fill="#8a8882">u = 0 (π_θ = π_ref)</text>' +
-        '</svg>';
-
-      document.getElementById("g-out").innerHTML =
-        '<div class="status-line"><span class="verdict ok">GRPO CRITIC-FREE</span><span class="ts">k3 KL = ' + k3.toFixed(4) + ' · μ=' + mean.toFixed(2) + '</span></div>' +
-        advSvg + k3Svg;
-      if (isClick) flashPanel(document.getElementById("g-panel"));
     }
 
-    document.getElementById("g-run").addEventListener("click", function () { run(true); });
-    ["g-r1", "g-r2", "g-r3", "g-r4", "g-u"].forEach(function (id) { document.getElementById(id).addEventListener("input", function () { run(false); }); });
-    run(false);
+    function renderStage(stageId) {
+      activeStage = stageId;
+      var btns = document.querySelectorAll("#hb-stage-bar button");
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].getAttribute("data-stage") === stageId;
+        btns[i].classList.toggle("btn-outline", !on);
+      }
+      var s = STAGES.filter(function (x) { return x.id === stageId; })[0];
+      var body = document.getElementById("hb-stage-body");
+
+      // --- CH 1: PRE-TRAINING ---
+      if (stageId === "ch1") {
+        body.innerHTML = stageHeader(s, "Pre-training — Next-Token Cross-Entropy, Perplexity & Logit Gradients") +
+          '<div class="two-col">' +
+            '<div>' +
+              '<p class="col-title">Token Probability &amp; Sequence Controls</p>' +
+              '<div class="field"><label for="c1-p">Model Prob on Target Token p_θ("upon" | "Once"): <strong id="c1-p-lbl">0.82</strong></label>' +
+                '<input id="c1-p" type="range" min="0.02" max="0.98" step="0.02" value="0.82" /></div>' +
+              '<div class="kv-block"><strong>Raw Input (Packed tiktoken:gpt2 IDs)</strong><pre class="code-out" style="margin:6px 0 0;">input_ids = [7454, 2402, 257, 640, 11, ..., 13]\ntargets   = [2402,  257, 640,  11, 257, ..., 50256]</pre></div>' +
+              '<div class="kv-block"><strong>Raw Output (Base Model Completion)</strong><pre class="code-out" style="margin:6px 0 0;">IN : "Once upon a time, a tiny fox"\nOUT: "Once upon a time, a tiny fox lived near a blue river.&lt;|endoftext|&gt;"</pre></div>' +
+            '</div>' +
+            '<div class="output-panel" id="c1-panel"><div id="c1-out"></div></div>' +
+          '</div>';
+        var run1 = function () {
+          var p = Number(document.getElementById("c1-p").value);
+          document.getElementById("c1-p-lbl").textContent = p.toFixed(2);
+          var ce = -Math.log(p), ppl = Math.exp(ce), grad = p - 1.0;
+          var pts = [];
+          for (var x = 0.04; x <= 0.99; x += 0.03) {
+            var cx = 36 + x * 360, cy = 126 - Math.min(3.4, -Math.log(x)) * 31;
+            pts.push(cx.toFixed(1) + "," + cy.toFixed(1));
+          }
+          var dx = 36 + p * 360, dy = 126 - Math.min(3.4, ce) * 31;
+          var svg = '<svg viewBox="0 0 420 148" style="width:100%;height:auto;display:block;margin-bottom:12px;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
+            '<line x1="36" y1="126" x2="396" y2="126" stroke="#cfc9be" /><line x1="36" y1="16" x2="36" y2="126" stroke="#cfc9be" />' +
+            '<polyline fill="none" stroke="#1f513f" stroke-width="2.2" points="' + pts.join(" ") + '" />' +
+            '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="6" fill="#161615" stroke="#fff" stroke-width="2" />' +
+            '<text x="46" y="24" font-size="10.5" fill="#1f513f" font-weight="600">Cross-Entropy Loss = -ln(p_θ)</text>' +
+            '<text x="216" y="142" text-anchor="middle" font-size="10" fill="#8a8882">Target Token Probability p_θ(y_t | x_&lt;t)</text></svg>';
+          document.getElementById("c1-out").innerHTML =
+            '<div class="status-line"><span class="verdict ok">LOSS = ' + ce.toFixed(3) + ' · PPL = ' + ppl.toFixed(2) + '</span><span class="ts">∂L/∂z_y = ' + grad.toFixed(2) + '</span></div>' +
+            svg +
+            '<div class="kv-block"><strong>Exact Logit Gradient Mechanics</strong>Gradient on true token is <code>p - 1 = ' + grad.toFixed(2) + '</code> (pushes logit UP). Wrong tokens get <code>+p(v)</code> (pushed DOWN).</div>';
+        };
+        document.getElementById("c1-p").addEventListener("input", run1);
+        return run1();
+      }
+
+      // --- CH 2: SFT ---
+      if (stageId === "ch2") {
+        body.innerHTML = stageHeader(s, "Supervised Fine-Tuning (SFT) — Assistant-Only -100 Loss Masking") +
+          '<div class="two-col">' +
+            '<div>' +
+              '<p class="col-title">Loss Masking Toggle</p>' +
+              '<div class="field"><label style="display:flex;gap:8px;align-items:center;font-size:14px;"><input type="checkbox" id="c2-mask" checked style="width:auto;" /> Mask 22 Prompt Tokens with <code>ignore_index = -100</code></label></div>' +
+              '<div class="kv-block"><strong>Raw Input (alpaca-cleaned → 30 BPE tokens)</strong><pre class="code-out" style="margin:6px 0 0;">Prompt (22 tok): "### Instruction:\\nWhat is the capital of France?...\\n### Response:\\n"\nTarget ( 8 tok): "The capital of France is Paris.&lt;|endoftext|&gt;"</pre></div>' +
+              '<div class="kv-block"><strong>Raw Output (Before vs. After SFT)</strong><pre class="code-out" style="margin:6px 0 0;">BEFORE (01_pretrained.pt): "What is the capital of Germany? 1. Paris 2. Berlin..."\nAFTER  (02_sft.pt)       : "The capital of France is Paris.&lt;|endoftext|&gt;"</pre></div>' +
+            '</div>' +
+            '<div class="output-panel" id="c2-panel"><div id="c2-out"></div></div>' +
+          '</div>';
+        var run2 = function () {
+          var masked = document.getElementById("c2-mask").checked;
+          var promptToks = ["###", "Instruction:", "What", "is", "capital", "France?", "###", "Response:"];
+          var respToks = ["The", "capital", "of", "France", "is", "Paris", ".", "<|eos|>"];
+          var boxes = promptToks.map(function (t, i) {
+            var x = 10 + i * 50;
+            return '<rect x="' + x + '" y="16" width="45" height="28" rx="3" fill="' + (masked ? '#e4e1da' : '#f8d7da') + '" />' +
+              '<text x="' + (x + 22) + '" y="34" text-anchor="middle" font-size="8.5" fill="' + (masked ? '#8a8882' : '#9f2d2d') + '">' + (masked ? '-100' : t) + '</text>';
+          }).join("") + respToks.map(function (t, i) {
+            var x = 10 + i * 50;
+            return '<rect x="' + x + '" y="68" width="45" height="28" rx="3" fill="#e6f2ec" stroke="#1f513f" />' +
+              '<text x="' + (x + 22) + '" y="86" text-anchor="middle" font-size="8.5" font-weight="600" fill="#1f513f">' + t + '</text>';
+          }).join("");
+          var svg = '<svg viewBox="0 0 420 112" style="width:100%;height:auto;display:block;margin-bottom:12px;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
+            '<text x="10" y="12" font-size="9.5" fill="#8a8882">Prompt Tokens (labels[:22]) — ' + (masked ? 'MASKED (-100, 0 gradient)' : 'UNMASKED (causes prompt degeneracy!)') + '</text>' +
+            '<text x="10" y="64" font-size="9.5" fill="#1f513f" font-weight="600">Assistant Response Tokens (labels[22:]) — SUPERVISED</text>' + boxes + '</svg>';
+          document.getElementById("c2-out").innerHTML =
+            '<div class="status-line"><span class="verdict ' + (masked ? 'ok' : 'bad') + '">' + (masked ? 'ASSISTANT-ONLY MASK ACTIVE' : 'UNMASKED PROMPT LEAK') + '</span><span class="ts">L_SFT = ' + (masked ? '0.1601 (8 tok)' : '1.4820 (30 tok)') + '</span></div>' +
+            svg +
+            '<div class="kv-block"><strong>Effect on Gradients</strong>' + (masked ? '100% of gradient signal optimizes π_θ(y | x) and teaches clean EOS termination.' : '73% of gradient capacity is wasted memorizing user prompt phrasing instead of answering.') + '</div>';
+        };
+        document.getElementById("c2-mask").addEventListener("change", run2);
+        return run2();
+      }
+
+      // --- CH 3: RLHF (RM + PPO-CLIP) ---
+      if (stageId === "ch3") {
+        body.innerHTML = stageHeader(s, "RLHF — Bradley-Terry Reward Model & Online PPO-Clip") +
+          '<div class="two-col">' +
+            '<div>' +
+              '<p class="col-title">Reward Margin &amp; PPO Trust Region</p>' +
+              '<div class="field-row">' +
+                '<div class="field"><label for="c3-rw">r_φ(x, y_w) Chosen: <strong id="c3-rw-l">+2.10</strong></label><input id="c3-rw" type="range" min="-2" max="4" step="0.1" value="2.1" /></div>' +
+                '<div class="field"><label for="c3-rl">r_φ(x, y_l) Rejected: <strong id="c3-rl-l">-0.40</strong></label><input id="c3-rl" type="range" min="-2" max="4" step="0.1" value="-0.4" /></div>' +
+              '</div>' +
+              '<div class="field"><label for="c3-rho">PPO Token Ratio ρ_t = π_θ / π_old (ε=0.2): <strong id="c3-rho-l">1.28</strong></label><input id="c3-rho" type="range" min="0.5" max="1.6" step="0.02" value="1.28" /></div>' +
+              '<div class="kv-block"><strong>Raw Input → Raw Output (Anthropic/hh-rlhf + PPO)</strong><pre class="code-out" style="margin:6px 0 0;">BEFORE (SFT, r=+0.15): "The sky is blue because the ocean reflects..."\nAFTER  (PPO, r=+1.85): "Sunlight scatters off air molecules via Rayleigh scattering..."</pre></div>' +
+            '</div>' +
+            '<div class="output-panel" id="c3-panel"><div id="c3-out"></div></div>' +
+          '</div>';
+        var run3 = function () {
+          var rw = Number(document.getElementById("c3-rw").value);
+          var rl = Number(document.getElementById("c3-rl").value);
+          var rho = Number(document.getElementById("c3-rho").value);
+          document.getElementById("c3-rw-l").textContent = (rw >= 0 ? "+" : "") + rw.toFixed(2);
+          document.getElementById("c3-rl-l").textContent = (rl >= 0 ? "+" : "") + rl.toFixed(2);
+          document.getElementById("c3-rho-l").textContent = rho.toFixed(2);
+          var delta = rw - rl, prob = 1 / (1 + Math.exp(-delta)), rmLoss = -Math.log(prob);
+          var adv = 0.35, clippedRho = Math.max(0.8, Math.min(1.2, rho));
+          var unclippedObj = rho * adv, clippedObj = Math.min(rho * adv, clippedRho * adv);
+          var isClipped = rho > 1.2;
+
+          var pts = [];
+          for (var r = 0.5; r <= 1.61; r += 0.05) {
+            var cx = 36 + ((r - 0.5) / 1.1) * 356;
+            var obj = Math.min(r * adv, Math.max(0.8, Math.min(1.2, r)) * adv);
+            var cy = 122 - (obj / 0.56) * 95;
+            pts.push(cx.toFixed(1) + "," + cy.toFixed(1));
+          }
+          var px = 36 + ((rho - 0.5) / 1.1) * 356, py = 122 - (clippedObj / 0.56) * 95;
+          var x12 = 36 + ((1.2 - 0.5) / 1.1) * 356;
+          var svg = '<svg viewBox="0 0 420 144" style="width:100%;height:auto;display:block;margin-bottom:12px;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
+            '<line x1="36" y1="122" x2="392" y2="122" stroke="#cfc9be" /><line x1="' + x12.toFixed(1) + '" y1="16" x2="' + x12.toFixed(1) + '" y2="122" stroke="#9f2d2d" stroke-dasharray="4 3" />' +
+            '<polyline fill="none" stroke="#1f513f" stroke-width="2.4" points="' + pts.join(" ") + '" />' +
+            '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="6" fill="' + (isClipped ? '#9f2d2d' : '#161615') + '" stroke="#fff" stroke-width="2" />' +
+            '<text x="44" y="24" font-size="10.5" fill="#1f513f" font-weight="600">PPO-Clip Surrogate (A_t = +0.35, ε = 0.2)</text>' +
+            '<text x="' + (x12 + 4).toFixed(1) + '" y="42" font-size="9.5" fill="#9f2d2d">Clip ceiling 1+ε = 1.20</text>' +
+            '<text x="214" y="138" text-anchor="middle" font-size="10" fill="#8a8882">Importance Ratio ρ_t = π_θ / π_old</text></svg>';
+          document.getElementById("c3-out").innerHTML =
+            '<div class="status-line"><span class="verdict ' + (isClipped ? 'warn' : 'ok') + '">' + (isClipped ? 'CLIPPED AT 1.20' : 'INSIDE TRUST REGION') + '</span><span class="ts">P(y_w≻y_l)=' + (prob * 100).toFixed(1) + '% · L_RM=' + rmLoss.toFixed(4) + '</span></div>' +
+            svg +
+            '<div class="kv-block"><strong>Plugged-In Numbers</strong>Stage 3A: <code>Δ = ' + delta.toFixed(2) + ' → σ(Δ) = ' + prob.toFixed(4) + '</code>. Stage 3B: <code>min(' + unclippedObj.toFixed(3) + ', ' + (clippedRho * adv).toFixed(3) + ') = ' + clippedObj.toFixed(3) + '</code>.</div>';
+        };
+        ["c3-rw", "c3-rl", "c3-rho"].forEach(function (id) { document.getElementById(id).addEventListener("input", run3); });
+        return run3();
+      }
+
+      // --- CH 4: LORA & DPO ---
+      if (stageId === "ch4") {
+        body.innerHTML = stageHeader(s, "Post-Training Fine-Tuning — LoRA Rank Budget & DPO Implicit Rewards") +
+          '<div class="two-col">' +
+            '<div>' +
+              '<p class="col-title">LoRA Rank &amp; DPO Controls</p>' +
+              '<div class="field"><label for="c4-r">LoRA Rank r (4096×4096 proj): <strong id="c4-r-l">8</strong></label><input id="c4-r" type="range" min="4" max="64" step="4" value="8" /></div>' +
+              '<div class="field"><label for="c4-beta">DPO β (KL temperature): <strong id="c4-beta-l">0.10</strong></label><input id="c4-beta" type="range" min="0.05" max="0.50" step="0.05" value="0.10" /></div>' +
+              '<div class="field"><label for="c4-gap">Log-Ratio Gap Δlog = (log π_w/ref) - (log π_l/ref): <strong id="c4-gap-l">+3.40</strong></label><input id="c4-gap" type="range" min="-4" max="8" step="0.2" value="3.4" /></div>' +
+              '<div class="kv-block"><strong>Raw Input → Raw Output (DPO+LoRA)</strong><pre class="code-out" style="margin:6px 0 0;">PROMPT: "Summarize TCP vs UDP in one sentence."\nAFTER : "TCP provides ordered delivery with retransmission; UDP prioritizes low latency."</pre></div>' +
+            '</div>' +
+            '<div class="output-panel" id="c4-panel"><div id="c4-out"></div></div>' +
+          '</div>';
+        var run4 = function () {
+          var r = Number(document.getElementById("c4-r").value);
+          var beta = Number(document.getElementById("c4-beta").value);
+          var gap = Number(document.getElementById("c4-gap").value);
+          document.getElementById("c4-r-l").textContent = r;
+          document.getElementById("c4-beta-l").textContent = beta.toFixed(2);
+          document.getElementById("c4-gap-l").textContent = (gap >= 0 ? "+" : "") + gap.toFixed(2);
+          var trainablePct = (2 * r * 4096) / (4096 * 4096) * 100;
+          var margin = beta * gap, dpoLoss = Math.log(1 + Math.exp(-margin)), gradW = 1 / (1 + Math.exp(margin));
+          var svg = '<svg viewBox="0 0 420 112" style="width:100%;height:auto;display:block;margin-bottom:12px;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
+            '<text x="12" y="20" font-size="10" fill="#595854">7B Full FT (112 GB)</text><rect x="145" y="10" width="250" height="14" rx="2" fill="#e4e1da" />' +
+            '<text x="12" y="48" font-size="10" fill="#1f513f" font-weight="600">7B LoRA r=' + r + ' (~14.5 GB)</text><rect x="145" y="38" width="34" height="14" rx="2" fill="#1f513f" />' +
+            '<text x="12" y="76" font-size="10" fill="#1f513f" font-weight="600">7B QLoRA NF4 (~5.0 GB)</text><rect x="145" y="66" width="12" height="14" rx="2" fill="#2e6f56" />' +
+            '<text x="12" y="100" font-size="9.5" fill="#8a8882">Trainable params at r=' + r + ': ' + (2 * r * 4096).toLocaleString() + ' / 16,777,216 (' + trainablePct.toFixed(2) + '%) · 0 ms merged latency</text></svg>';
+          document.getElementById("c4-out").innerHTML =
+            '<div class="status-line"><span class="verdict ' + (margin > 0 ? 'ok' : 'bad') + '">DPO LOSS = ' + dpoLoss.toFixed(4) + '</span><span class="ts">margin=' + (margin >= 0 ? "+" : "") + margin.toFixed(3) + ' · grad_w=' + gradW.toFixed(3) + '</span></div>' +
+            svg +
+            '<div class="kv-block"><strong>Closed-Form Implicit Reward</strong><code>L_DPO = -ln σ(' + margin.toFixed(3) + ') = ' + dpoLoss.toFixed(4) + '</code>. Weight <code>σ(-margin) = ' + gradW.toFixed(3) + '</code> focuses updates on misranked pairs with zero Critic or RM.</div>';
+        };
+        ["c4-r", "c4-beta", "c4-gap"].forEach(function (id) { document.getElementById(id).addEventListener("input", run4); });
+        return run4();
+      }
+
+      // --- CH 5: KNOWLEDGE DISTILLATION ---
+      if (stageId === "ch5") {
+        body.innerHTML = stageHeader(s, "Knowledge Distillation — Forward KL vs. Reverse KL (Mode-Seeking)") +
+          '<div class="two-col">' +
+            '<div>' +
+              '<p class="col-title">Student Hallucination Mass &amp; Temperature</p>' +
+              '<div class="field"><label for="c5-hall">Student Prob on Hallucinated Token "banana" (p_T=0.01): <strong id="c5-hall-l">0.25</strong></label><input id="c5-hall" type="range" min="0.02" max="0.45" step="0.01" value="0.25" /></div>' +
+              '<div class="field"><label for="c5-tau">Distillation Temperature τ (scaled by τ²): <strong id="c5-tau-l">2.0</strong></label><input id="c5-tau" type="range" min="1.0" max="4.0" step="0.5" value="2.0" /></div>' +
+              '<div class="kv-block"><strong>Raw Input → Raw SeqKD Output</strong><pre class="code-out" style="margin:6px 0 0;">IN : "A train travels 60 mph for 2.5 hours. How far?"\nBEFORE: "60 + 2.5 = 62.5 miles."  |  AFTER: "60 * 2.5 = 150 miles. #### 150"</pre></div>' +
+            '</div>' +
+            '<div class="output-panel" id="c5-panel"><div id="c5-out"></div></div>' +
+          '</div>';
+        var run5 = function () {
+          var h = Number(document.getElementById("c5-hall").value);
+          var tau = Number(document.getElementById("c5-tau").value);
+          document.getElementById("c5-hall-l").textContent = h.toFixed(2);
+          document.getElementById("c5-tau-l").textContent = tau.toFixed(1);
+          var pT = [0.75, 0.15, 0.09, 0.01];
+          var rem = 1.0 - h;
+          var pS = [rem * 0.733, rem * 0.133, rem * 0.134, h];
+          var fkl = 0, rkl = 0;
+          for (var i = 0; i < 4; i++) {
+            fkl += pT[i] * Math.log(pT[i] / pS[i]);
+            rkl += pS[i] * Math.log(pS[i] / pT[i]);
+          }
+          var ratio = rkl / Math.max(1e-6, fkl);
+          var maxK = Math.max(fkl, rkl, 0.8);
+          var svg = '<svg viewBox="0 0 420 110" style="width:100%;height:auto;display:block;margin-bottom:12px;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
+            '<text x="14" y="28" font-size="11" fill="#595854">Forward KL (Mode-Covering)</text>' +
+            '<rect x="190" y="15" width="' + ((fkl / maxK) * 170).toFixed(1) + '" height="18" rx="2" fill="#8a8882" />' +
+            '<text x="' + (196 + (fkl / maxK) * 170).toFixed(1) + '" y="28" font-size="11" font-family="monospace">' + fkl.toFixed(4) + '</text>' +
+            '<text x="14" y="66" font-size="11" fill="#1f513f" font-weight="600">Reverse KL (Mode-Seeking)</text>' +
+            '<rect x="190" y="53" width="' + ((rkl / maxK) * 170).toFixed(1) + '" height="18" rx="2" fill="#1f513f" />' +
+            '<text x="' + (196 + (rkl / maxK) * 170).toFixed(1) + '" y="66" font-size="11" font-family="monospace" font-weight="600">' + rkl.toFixed(4) + '</text>' +
+            '<text x="14" y="96" font-size="9.5" fill="#8a8882">τ²-scaled Reverse KL loss = ' + (tau * tau * rkl).toFixed(3) + ' (' + ratio.toFixed(1) + '× harsher penalty on hallucination)</text></svg>';
+          document.getElementById("c5-out").innerHTML =
+            '<div class="status-line"><span class="verdict ok">REVERSE KL = ' + ratio.toFixed(1) + '× HARSHER</span><span class="ts">τ² = ' + (tau * tau).toFixed(2) + '</span></div>' +
+            svg +
+            '<div class="kv-block"><strong>Why Reverse KL Wins for Small Students</strong>Forward KL barely penalizes putting <code>' + h.toFixed(2) + '</code> mass on "banana" (teacher puts 0.01); Reverse KL weights that error by <code>p_S(banana)</code>, crushing hallucinations.</div>';
+        };
+        ["c5-hall", "c5-tau"].forEach(function (id) { document.getElementById(id).addEventListener("input", run5); });
+        return run5();
+      }
+
+      // --- CH 6: RFT & RLOO ---
+      if (stageId === "ch6") {
+        body.innerHTML = stageHeader(s, "RL Fine-Tuning — Verifiable Rewards, RFT (STaR) & Unbiased RLOO") +
+          '<div class="two-col">' +
+            '<div>' +
+              '<p class="col-title">GSM8K Verifier Outcomes (K = 4 Rollouts)</p>' +
+              '<div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">' +
+                '<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="c6-1" checked style="width:auto;" /> y₁ Correct (R=1)</label>' +
+                '<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="c6-2" style="width:auto;" /> y₂ Correct (R=0)</label>' +
+                '<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="c6-3" checked style="width:auto;" /> y₃ Correct (R=1)</label>' +
+                '<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="c6-4" style="width:auto;" /> y₄ Correct (R=0)</label>' +
+              '</div>' +
+              '<div class="kv-block"><strong>Raw Input (openai/gsm8k, gold = 15)</strong><pre class="code-out" style="margin:6px 0 0;">"A store has 12 apples. Sells 5, receives 8. How many now?"\ny₁: "12-5=7, 7+8=15. #### 15"  |  y₂: "12+5+8=25. #### 25"</pre></div>' +
+            '</div>' +
+            '<div class="output-panel" id="c6-panel"><div id="c6-out"></div></div>' +
+          '</div>';
+        var run6 = function () {
+          var rs = [1, 2, 3, 4].map(function (i) { return document.getElementById("c6-" + i).checked ? 1.0 : 0.0; });
+          var sum = rs[0] + rs[1] + rs[2] + rs[3];
+          var advs = rs.map(function (r) { return r - (sum - r) / 3.0; });
+          var svg = '<svg viewBox="0 0 420 112" style="width:100%;height:auto;display:block;margin-bottom:12px;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
+            '<line x1="210" y1="8" x2="210" y2="104" stroke="#cfc9be" />' +
+            advs.map(function (a, i) {
+              var y = 14 + i * 22, w = Math.abs(a) * 120, x = a >= 0 ? 210 : (210 - w);
+              return '<text x="14" y="' + (y + 12) + '" font-size="11" font-family="monospace">y_' + (i + 1) + ' (R=' + rs[i] + ')</text>' +
+                '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + Math.max(2, w).toFixed(1) + '" height="14" rx="2" fill="' + (a >= 0 ? '#1f513f' : '#9f2d2d') + '" />' +
+                '<text x="' + (a >= 0 ? 216 + w : 204 - w).toFixed(1) + '" y="' + (y + 11) + '" text-anchor="' + (a >= 0 ? 'start' : 'end') + '" font-size="10.5" font-family="monospace">' + (a >= 0 ? '+' : '') + a.toFixed(3) + '</text>';
+            }).join("") + '</svg>';
+          document.getElementById("c6-out").innerHTML =
+            '<div class="status-line"><span class="verdict ok">RFT KEPT: ' + sum + '/4 · RLOO: ALL 4</span><span class="ts">0 critic params</span></div>' +
+            svg +
+            '<div class="kv-block"><strong>RFT vs. RLOO</strong>RFT trains only on the <strong>' + sum + '</strong> positive trace(s) and discards errors. RLOO uses leave-one-out baseline <code>b_i = (ΣR - R_i)/3</code> to reinforce wins AND actively suppress arithmetic errors.</div>';
+        };
+        [1, 2, 3, 4].forEach(function (i) { document.getElementById("c6-" + i).addEventListener("change", run6); });
+        return run6();
+      }
+
+      // --- CH 7: GRPO & SCHULMAN K3 KL ---
+      body.innerHTML = stageHeader(s, "Group Relative Policy Optimization (GRPO) & Schulman k3 KL") +
+        '<div class="two-col">' +
+          '<div>' +
+            '<p class="col-title">GRPO Group Rewards (G=4) &amp; Policy Drift</p>' +
+            '<div class="field-row">' +
+              '<div class="field"><label for="g-r1">o₁ Reward: <strong id="g-l1">1.00</strong></label><input id="g-r1" type="range" min="0" max="1.5" step="0.1" value="1.0" /></div>' +
+              '<div class="field"><label for="g-r2">o₂ Reward: <strong id="g-l2">0.10</strong></label><input id="g-r2" type="range" min="0" max="1.5" step="0.1" value="0.1" /></div>' +
+            '</div>' +
+            '<div class="field-row">' +
+              '<div class="field"><label for="g-r3">o₃ Reward: <strong id="g-l3">1.00</strong></label><input id="g-r3" type="range" min="0" max="1.5" step="0.1" value="1.0" /></div>' +
+              '<div class="field"><label for="g-r4">o₄ Reward: <strong id="g-l4">0.00</strong></label><input id="g-r4" type="range" min="0" max="1.5" step="0.1" value="0.0" /></div>' +
+            '</div>' +
+            '<div class="field"><label for="g-u">Policy Log-Ratio u = log(π_ref / π_θ): <strong id="g-u-lbl">-0.22</strong></label>' +
+              '<input id="g-u" type="range" min="-1.6" max="1.6" step="0.1" value="-0.2" /></div>' +
+            '<div class="kv-block"><strong>Raw Input → Raw Output (gold = 52)</strong><pre class="code-out" style="margin:6px 0 0;">IN : "Compute (14 + 6) * 3 - 8. Put answer after ####."\nOUT: "Step 1: 14+6=20. Step 2: 20*3=60. Step 3: 60-8=52. #### 52"</pre></div>' +
+          '</div>' +
+          '<div class="output-panel" id="g-panel"><div id="g-out"></div></div>' +
+        '</div>';
+
+      var run7 = function () {
+        var rs = [1, 2, 3, 4].map(function (i) {
+          var v = Number(document.getElementById("g-r" + i).value);
+          document.getElementById("g-l" + i).textContent = v.toFixed(2);
+          return v;
+        });
+        var mean = (rs[0] + rs[1] + rs[2] + rs[3]) / 4;
+        var std = Math.sqrt(rs.reduce(function (a, r) { return a + Math.pow(r - mean, 2); }, 0) / 4);
+        var advs = rs.map(function (r) { return (r - mean) / (std + 1e-6); });
+        var u = Number(document.getElementById("g-u").value);
+        document.getElementById("g-u-lbl").textContent = u.toFixed(2);
+        var k3 = Math.exp(u) - u - 1;
+
+        var pts = [];
+        for (var t = -1.6; t <= 1.61; t += 0.1) {
+          var cx = 36 + ((t + 1.6) / 3.2) * 360;
+          var yv = Math.exp(t) - t - 1;
+          var cy = 128 - Math.min(2.5, yv) * 42;
+          pts.push(cx.toFixed(1) + "," + cy.toFixed(1));
+        }
+        var dotX = 36 + ((u + 1.6) / 3.2) * 360;
+        var dotY = 128 - Math.min(2.5, k3) * 42;
+
+        var advSvg =
+          '<svg viewBox="0 0 420 110" style="width:100%;height:auto;display:block;margin-bottom:12px;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
+            '<line x1="210" y1="8" x2="210" y2="100" stroke="#cfc9be" />' +
+            advs.map(function (a, i) {
+              var y = 14 + i * 22;
+              var w = Math.min(130, Math.abs(a) * 60);
+              var x = a >= 0 ? 210 : (210 - w);
+              return '<text x="14" y="' + (y + 12) + '" font-size="11" fill="#595854" font-family="monospace">o_' + (i + 1) + '</text>' +
+                '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + Math.max(2, w).toFixed(1) + '" height="14" rx="2" fill="' + (a >= 0 ? "#1f513f" : "#9f2d2d") + '" />' +
+                '<text x="' + (a >= 0 ? 216 + w : 204 - w).toFixed(1) + '" y="' + (y + 11) + '" text-anchor="' + (a >= 0 ? "start" : "end") + '" font-size="10.5" font-family="monospace" fill="#161615">' + (a >= 0 ? "+" : "") + a.toFixed(2) + '</text>';
+            }).join("") +
+          '</svg>';
+
+        var k3Svg =
+          '<svg viewBox="0 0 420 148" style="width:100%;height:auto;display:block;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
+            '<line x1="36" y1="128" x2="396" y2="128" stroke="#cfc9be" />' +
+            '<line x1="216" y1="16" x2="216" y2="128" stroke="#e4e1da" stroke-dasharray="3 3" />' +
+            '<polyline fill="none" stroke="#1f513f" stroke-width="2.2" points="' + pts.join(" ") + '" />' +
+            '<circle cx="' + dotX.toFixed(1) + '" cy="' + dotY.toFixed(1) + '" r="6" fill="#161615" stroke="#fff" stroke-width="2" />' +
+            '<text x="44" y="24" font-size="10.5" fill="#1f513f" font-family="Inter,sans-serif" font-weight="600">Schulman k3 KL = exp(u) - u - 1  (strictly ≥ 0)</text>' +
+            '<text x="216" y="142" text-anchor="middle" font-size="10" fill="#8a8882">u = 0 (π_θ = π_ref)</text>' +
+          '</svg>';
+
+        document.getElementById("g-out").innerHTML =
+          '<div class="status-line"><span class="verdict ok">GRPO CRITIC-FREE</span><span class="ts">k3 KL = ' + k3.toFixed(4) + ' · μ=' + mean.toFixed(2) + '</span></div>' +
+          advSvg + k3Svg;
+      };
+      ["g-r1", "g-r2", "g-r3", "g-r4", "g-u"].forEach(function (id) { document.getElementById(id).addEventListener("input", run7); });
+      run7();
+    }
+
+    var stageBtns = document.querySelectorAll("#hb-stage-bar button");
+    for (var j = 0; j < stageBtns.length; j++) {
+      stageBtns[j].addEventListener("click", function (ev) {
+        renderStage(ev.currentTarget.getAttribute("data-stage"));
+      });
+    }
+    renderStage(activeStage);
   }
 
   // 5. EvoDRL — Live Teacher Voting Bars + Cost-Accuracy Pareto SVG
