@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LLM Training From Scratch — One Real Book Through All 7 Stages · Glen Ferguson, Ph.D.</title>
+  <meta name="description" content="An interactive, publication-grade walkthrough of LLM Pre-training, SFT, RLHF (PPO), LoRA & DPO, Knowledge Distillation, RFT/RLOO, and GRPO using Charles Darwin's real Chapter III from Project Gutenberg #1228." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-24" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-brand" href="../">Glen Ferguson, Ph.D.</a>
+      <nav class="site-nav">
+        <a href="../">Overview</a>
+        <a href="../portfolio/">Portfolio</a>
+        <a href="./" class="current">LLM Training</a>
+        <a href="../ai_wiki/">AI Wiki</a>
+        <a href="../resume.pdf?v=2026-12-23">Résumé</a>
+        <a href="https://github.com/gafergus/llm-training-handbook" target="_blank" rel="noopener">GitHub Repo ↗</a>
+        <span class="global-text-controls" aria-label="Text size controls">
+          <button type="button" class="btn btn-outline btn-small" id="global-font-dec" title="Shrink page text">A−</button>
+          <span class="ts" id="global-font-lbl">100%</span>
+          <button type="button" class="btn btn-outline btn-small" id="global-font-inc" title="Enlarge page text">A+</button>
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout" id="monograph-root">
+    <aside class="toc" aria-label="Chapters">
+      <p class="toc-title">One Book · 7 Stages</p>
+      <ol id="toc-list">
+        <li><a href="#prologue" class="active">00. The Real Book Corpus</a></li>
+        <li><a href="#stage-1">01. Pre-training (Next-Token MLE)</a></li>
+        <li><a href="#stage-2">02. SFT (Assistant-Only Masking)</a></li>
+        <li><a href="#stage-3">03. RLHF (Reward Model + PPO)</a></li>
+        <li><a href="#stage-4">04. Post-Training (LoRA &amp; DPO)</a></li>
+        <li><a href="#stage-5">05. Knowledge Distillation (KL &amp; SeqKD)</a></li>
+        <li><a href="#stage-6">06. RL Fine-Tuning (RFT &amp; RLOO)</a></li>
+        <li><a href="#stage-7">07. GRPO &amp; Schulman k3 KL</a></li>
+        <li><a href="#python-lab">08. Run Live Python in Browser</a></li>
+      </ol>
+      <div class="toc-meta">
+        <strong>Source Book:</strong><br />
+        Charles Darwin, <em>On the Origin of Species</em> (1859), Ch. III.<br />
+        <a href="https://www.gutenberg.org/ebooks/1228" target="_blank" rel="noopener">Project Gutenberg #1228 ↗</a><br /><br />
+        <strong>Runnable PyTorch Code:</strong><br />
+        <a href="https://github.com/gafergus/llm-training-handbook" target="_blank" rel="noopener">gafergus/llm-training-handbook ↗</a>
+      </div>
+    </aside>
+
+    <main>
+      <section class="hero" id="prologue">
+        <div class="kicker">Interactive Technical Monograph · Project Gutenberg #1228 → Frontier Post-Training</div>
+        <h1>How a Large Language Model Is Actually Built: One Real Book Chapter Across All Seven Stages.</h1>
+        <p class="lead">
+          Most LLM tutorials stop at toy three-word sentences or hide the data transformations behind high-level library wrappers.
+          This monograph takes a single real, public-domain scientific chapter—<strong>Chapter III ("Struggle for Existence")</strong> of
+          Charles Darwin's <em>On the Origin of Species</em> (1859, <a href="https://www.gutenberg.org/ebooks/1228" target="_blank" rel="noopener">Project Gutenberg #1228</a>)—and
+          traces its verbatim paragraphs through <strong>every stage</strong> of the modern LLM lifecycle: Pre-training, Supervised Fine-Tuning,
+          RLHF (Bradley–Terry Reward Modeling &amp; PPO-Clip), LoRA &amp; DPO, Knowledge Distillation, RFT/RLOO, and GRPO.
+        </p>
+        <p class="muted" style="max-width:760px;margin:0;">
+          Every token ID below comes directly from <code>tiktoken:gpt2</code> run on the actual Project Gutenberg text.
+          Every interactive visualizer computes real losses, gradients, VRAM budgets, KL divergences, and advantages live—and Section 08 lets you execute Python directly in your browser via WebAssembly.
+        </p>
+        <div class="stat-strip" id="corpus-stats"></div>
+      </section>
+
+      <!-- STAGE 1 -->
+      <section class="stage-section" id="stage-1">
+        <div class="stage-head">
+          <div>
+            <div class="kicker" style="margin-bottom:4px;">Part I · Stage 01 · Autoregressive Language Modeling</div>
+            <h2>Pre-training: Feeding the Raw Book Chapter as Packed BPE Tokens</h2>
+          </div>
+          <a class="btn btn-outline btn-small" href="https://github.com/gafergus/llm-training-handbook/blob/main/docs/part1/01-pretraining.md" target="_blank" rel="noopener">Full Chapter &amp; PyTorch Code ↗</a>
+        </div>
+
+        <div class="prose">
+          <p>
+            During pre-training, there are no questions, no human ratings, and no task labels—only raw prose concatenated end-to-end with an
+            <code>&lt;|endoftext|&gt;</code> delimiter (token ID <code>50256</code>) and sliced into fixed-length context blocks.
+            When we add Darwin's Chapter III to a pre-training corpus, the decoder-only Transformer (Pre-Norm <code>RMSNorm</code>,
+            Grouped-Query Attention, Rotary Positional Embeddings, and <code>SwiGLU</code> feed-forward layers) receives tokens
+            <code>x[0..T-1]</code> and predicts the shifted sequence <code>y[0..T-1] = x[1..T]</code> at every position simultaneously.
+          </p>
+          <p>
+            The loss is next-token cross-entropy, <code>L = -(1/T) Σ ln p_θ(y_t | x_&lt;t)</code>, whose gradient with respect to raw vocabulary logits
+            is remarkably transparent: <code>∂L/∂z_v = p_θ(v) - 1[v = y_t]</code>. Whenever Darwin writes an unexpected Victorian turn of phrase or a
+            concrete biological fact, the true token's probability is initially low, producing a large negative gradient that pulls its logit up while
+            pushing down every competing token in the 50,257-token vocabulary.
+          </p>
+        </div>
+
+        <div class="provenance-grid">
+          <div class="prov-box"><strong>Where the Data Comes From</strong>Verbatim, unformatted chapters scraped from Project Gutenberg (#1228), scientific papers, and web text—zero human annotations required.</div>
+          <div class="prov-box"><strong>How Stage 1 Helps (and Its Limit)</strong>The model absorbs Darwin's vocabulary, ecological facts, and reasoning style—but it only learns <em>document continuation</em>. Ask it a direct question, and it may simply continue writing 19th-century prose instead of answering you.</div>
+        </div>
+
+        <div class="book-excerpt">
+          <div class="book-excerpt-head">
+            <span>Verbatim Project Gutenberg #1228 · Chapter III, Paragraph 4</span>
+            <span id="p1-meta"></span>
+          </div>
+          <blockquote id="p1-text"></blockquote>
+        </div>
+
+        <div class="lab">
+          <p class="col-label">Interactive BPE Token &amp; Logit-Gradient Inspector (Click Any Real Token From Darwin's Paragraph)</p>
+          <div class="token-stream" id="s1-tokens"></div>
+          <div class="lab-grid" style="margin-top:16px;">
+            <div>
+              <div class="field">
+                <label for="s1-prob">Simulated Model Probability p_θ on Selected Next Token: <strong id="s1-prob-lbl">0.78</strong></label>
+                <input id="s1-prob" type="range" min="0.02" max="0.98" step="0.02" value="0.78" />
+              </div>
+              <div id="s1-inspector"></div>
+            </div>
+            <div id="s1-chart"></div>
+          </div>
+        </div>
+
+        <div class="io-grid">
+          <div class="io-card">
+            <h4>Raw Input Tensors → GPTModel.forward()</h4>
+            <pre class="code-out" id="s1-raw-in"></pre>
+          </div>
+          <div class="io-card">
+            <h4>Raw Output (Base Model Continuation — Not Yet an Assistant)</h4>
+            <pre class="code-out">PROMPT SENT TO BASE MODEL (01_pretrained.pt):
+"Explain in plain English what Darwin means by 'Struggle for Existence' in Chapter III."
+
+RAW BASE-MODEL OUTPUT (continues treatise style instead of answering):
+"Explain in plain English what Darwin means by 'Struggle for Existence' in Chapter III.
+Chapter IV. Natural Selection. How will the struggle for existence, discussed too briefly
+in the last chapter, act in regard to variation? Can the principle of selection..."</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 2 -->
+      <section class="stage-section" id="stage-2">
+        <div class="stage-head">
+          <div>
+            <div class="kicker" style="margin-bottom:4px;">Part I · Stage 02 · Instruction Alignment</div>
+            <h2>Supervised Fine-Tuning (SFT): Turning Chapter III's Ecological Web Into Masked Q&amp;A</h2>
+          </div>
+          <a class="btn btn-outline btn-small" href="https://github.com/gafergus/llm-training-handbook/blob/main/docs/part1/02-supervised-fine-tuning.md" target="_blank" rel="noopener">Full Chapter &amp; PyTorch Code ↗</a>
+        </div>
+
+        <div class="prose">
+          <p>
+            To transform a base document completer into a responsive assistant, we take specific multi-paragraph sections of Chapter III—such as Darwin's
+            celebrated ecological web linking cats, field-mice, humble-bees, and red clover—and have subject-matter writers craft clean
+            <code>(Instruction, Response)</code> demonstrations. Crucially, the facts were already compressed into the weights during Stage 1; SFT teaches
+            the model <em>when and how</em> to surface those facts in a structured answer and terminate cleanly at <code>&lt;|endoftext|&gt;</code>.
+          </p>
+          <p>
+            The decisive implementation detail is <strong>assistant-only loss masking</strong>: every token belonging to the user's instruction and chat template
+            has its target label set to <code>-100</code> (PyTorch's <code>ignore_index</code>). Without this mask, 60–80% of gradient capacity is spent
+            memorizing user prompt phrasing, which causes <em>prompt degeneracy</em>—where the model answers your question and then hallucinates a fake follow-up question of its own.
+          </p>
+        </div>
+
+        <div class="provenance-grid">
+          <div class="prov-box"><strong>Where the Data Comes From</strong>Human educators and domain experts converting key paragraphs of Chapter III into 1,000–10,000 high-signal Q&amp;A pairs.</div>
+          <div class="prov-box"><strong>How Stage 2 Helps</strong>Aligns the model's output format to conditional <code>π_SFT(y | x)</code>. Using the Ecological Web paragraph below, the model stops mimicking Victorian prose and explains the causal chain clearly.</div>
+        </div>
+
+        <div class="book-excerpt">
+          <div class="book-excerpt-head">
+            <span>Verbatim Project Gutenberg #1228 · Chapter III, Paragraph 19 (The Ecological Web)</span>
+            <span id="p2-meta"></span>
+          </div>
+          <blockquote id="p2-text"></blockquote>
+        </div>
+
+        <div class="lab">
+          <p class="col-label">Interactive Assistant-Only -100 Loss Masking Simulator</p>
+          <div class="field">
+            <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);">
+              <input type="checkbox" id="s2-mask" checked style="width:auto;" />
+              <strong>Enable Assistant-Only Masking</strong> (set <code>labels[:prompt_len] = -100</code>)
+            </label>
+          </div>
+          <div id="s2-viz"></div>
+        </div>
+
+        <div class="io-grid">
+          <div class="io-card">
+            <h4>Raw SFT Training Pair (Derived From Paragraph 19)</h4>
+            <pre class="code-out">### Instruction:
+Using Darwin's Chapter III example, explain step by step how the number of cats near a village can affect the abundance of red clover and heartsease in surrounding fields.
+
+### Response:
+Darwin traces a four-step ecological chain to show how distant species are bound together. First, humble-bees are the only insects that visit and fertilise heartsease and red clover; other bees cannot reach the nectar. Second, field-mice destroy the combs and nests of humble-bees, keeping bee populations in check—especially far from villages. Third, near villages and small towns, domestic cats prey heavily on field-mice, dramatically reducing mouse numbers. Consequently, more humble-bees survive near villages, which increases pollination and makes red clover and heartsease significantly more abundant.&lt;|endoftext|&gt;</pre>
+          </div>
+          <div class="io-card">
+            <h4>Raw Output: Before SFT vs. After SFT (02_sft.pt)</h4>
+            <pre class="code-out">BEFORE SFT (Base Model):
+"...in surrounding fields. Colonel Newman, who has long attended to the habits of humble-bees, believes that more than two-thirds of them are thus destroyed all over England..."
+
+AFTER SFT (02_sft.pt — structured, direct, clean EOS):
+"Darwin connects cats to red clover through a four-link ecological cascade: (1) red clover and heartsease depend exclusively on humble-bees for pollination; (2) field-mice raid humble-bee nests; (3) cats near villages suppress field-mouse populations; therefore (4) more humble-bees survive, increasing flower pollination.&lt;|endoftext|&gt;"</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 3 -->
+      <section class="stage-section" id="stage-3">
+        <div class="stage-head">
+          <div>
+            <div class="kicker" style="margin-bottom:4px;">Part I · Stage 03 · Human Preference Alignment</div>
+            <h2>RLHF: Bradley–Terry Reward Modeling &amp; Online PPO-Clip</h2>
+          </div>
+          <a class="btn btn-outline btn-small" href="https://github.com/gafergus/llm-training-handbook/blob/main/docs/part1/03-rlhf-and-reward-modeling.md" target="_blank" rel="noopener">Full Chapter &amp; PyTorch Code ↗</a>
+        </div>
+
+        <div class="prose">
+          <p>
+            Supervised fine-tuning treats every token error identically and never learns from <em>negative examples</em>—answers that are fluent,
+            grammatically spotless, yet subtly misleading or harmful. In Chapter III, Darwin explicitly warns that "Struggle for Existence" is meant
+            in a <em>"large and metaphorical sense,"</em> including a desert plant's dependence on moisture and mistletoe's dependence on birds.
+            Yet a model trained only with SFT can easily produce a distorted, combative caricature ("survival means constant physical violence") that sounds plausible to token-level cross-entropy.
+          </p>
+          <p>
+            <strong>RLHF</strong> solves this in two stages. First (<strong>Stage 3A</strong>), human reviewers rank pairs of multi-paragraph model responses
+            <code>(y_chosen ≻ y_rejected)</code>, training a scalar Reward Model <code>r_φ(x, y)</code> via the Bradley–Terry log-likelihood
+            <code>-ln σ(r_φ(x, y_w) - r_φ(x, y_l))</code>. Second (<strong>Stage 3B</strong>), online <strong>PPO-Clip</strong> generates fresh rollouts,
+            applies a per-token KL penalty <code>-β(log π_θ - log π_ref)</code> plus the terminal reward <code>r_φ</code>, estimates advantages via
+            <code>GAE(λ)</code> with a learned Critic <code>V_ψ</code>, and clips importance ratios <code>ρ_t = π_θ / π_old</code> to <code>[1-ε, 1+ε]</code>
+            so the policy improves without reward-hacking or collapsing into gibberish.
+          </p>
+        </div>
+
+        <div class="provenance-grid">
+          <div class="prov-box"><strong>Where the Data Comes From</strong>Human annotators comparing two full SFT responses to nuanced questions on Chapter III and marking which response is more faithful, accurate, and nuanced.</div>
+          <div class="prov-box"><strong>How Stage 3 Helps</strong>Teaches sequence-level judgment and truthfulness—rewarding faithful multi-paragraph citations of Darwin's mistletoe &amp; desert-edge examples while penalizing reductive caricatures.</div>
+        </div>
+
+        <div class="lab">
+          <p class="col-label">Interactive Stage 3A (Bradley–Terry RM) &amp; Stage 3B (PPO-Clip Trust Region) Simulator</p>
+          <div class="lab-grid">
+            <div>
+              <div class="field-row">
+                <div class="field"><label for="s3-rw">r_φ(x, y_chosen): <strong id="s3-rw-l">+2.40</strong></label><input id="s3-rw" type="range" min="-2" max="4" step="0.1" value="2.4" /></div>
+                <div class="field"><label for="s3-rl">r_φ(x, y_rejected): <strong id="s3-rl-l">-0.60</strong></label><input id="s3-rl" type="range" min="-2" max="4" step="0.1" value="-0.6" /></div>
+              </div>
+              <div class="field"><label for="s3-rho">PPO Ratio ρ_t = π_θ / π_old (ε = 0.20, A_t = +0.42): <strong id="s3-rho-l">1.32</strong></label><input id="s3-rho" type="range" min="0.5" max="1.6" step="0.02" value="1.32" /></div>
+              <div class="field"><label for="s3-beta">KL Penalty β (prevents reward hacking): <strong id="s3-beta-l">0.05</strong></label><input id="s3-beta" type="range" min="0.01" max="0.20" step="0.01" value="0.05" /></div>
+            </div>
+            <div id="s3-out"></div>
+          </div>
+        </div>
+
+        <div class="io-grid">
+          <div class="io-card">
+            <h4>Raw Preference Input (Chosen vs. Rejected Multi-Paragraph Pair)</h4>
+            <pre class="code-out">PROMPT: Does Darwin's "Struggle for Existence" in Chapter III mean constant physical combat between organisms?
+
+CHOSEN (r_φ = +2.40):
+No. Darwin explicitly introduces the phrase "in a large and metaphorical sense," stressing both dependence on the physical environment and success in leaving progeny. While two canines in a famine literally fight for food, Darwin immediately contrasts this with a plant on the edge of a desert—which "struggles" against drought through dependence on moisture—and mistletoe, which depends on apple trees and seed-dispersing birds.
+
+REJECTED (r_φ = -0.60):
+Yes, Darwin's struggle for existence means every animal and plant is locked in constant physical combat where the strongest fighters kill off the weakest in every generation.</pre>
+          </div>
+          <div class="io-card">
+            <h4>4-Model Memory Footprint &amp; Raw PPO Update Log</h4>
+            <pre class="code-out">MODELS HELD IN MEMORY DURING PPO-RLHF:
+  1. Actor  π_θ   (trainable) — generates rollouts &amp; receives clipped gradients
+  2. Critic V_ψ   (trainable) — predicts token values for GAE(γ=1.0, λ=0.95)
+  3. Ref    π_ref (frozen)    — anchors per-token KL penalty -β(log π_θ - log π_ref)
+  4. Reward r_φ   (frozen)    — scores terminal token T
+
+[RM ] step 30/30 | val_pref_acc=93.4% | mean_margin=+2.95 | L_RM=0.0486
+[PPO] update 10/10 | mean_rm=+2.18 | mean_kl=0.038 | clip_frac=0.16</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 4 -->
+      <section class="stage-section" id="stage-4">
+        <div class="stage-head">
+          <div>
+            <div class="kicker" style="margin-bottom:4px;">Part II · Stage 04 · Parameter-Efficient Post-Training</div>
+            <h2>LoRA &amp; DPO: Adapting Darwin's Text Into a Modern Seminar Tutor on One GPU</h2>
+          </div>
+          <a class="btn btn-outline btn-small" href="https://github.com/gafergus/llm-training-handbook/blob/main/docs/part2/04-post-training-finetuning.md" target="_blank" rel="noopener">Full Chapter &amp; PyTorch Code ↗</a>
+        </div>
+
+        <div class="prose">
+          <p>
+            Running full 4-model PPO on a 7B model requires over 110 GB of VRAM. Suppose a university biology department wants to adapt our
+            Chapter III model into a <strong>Modern Evolutionary Biology Seminar Tutor</strong>—one that quotes Darwin's 1859 paragraphs faithfully
+            while carefully noting where modern population genetics and DNA clarify his 19th-century phrasing—using a single workstation GPU.
+          </p>
+          <p>
+            Two breakthroughs make this possible. <strong>Low-Rank Adaptation (LoRA)</strong> freezes every base weight matrix <code>W_0</code> and learns
+            a rank-<code>r</code> update <code>ΔW = (α/r) B A</code> (with <code>B = 0</code> at step 0), slashing trainable parameters to under 1% and
+            merging cleanly into <code>W_0</code> after training for zero latency overhead. <strong>Direct Preference Optimization (DPO)</strong> then
+            replaces the entire Reward Model + Critic + PPO loop with a single closed-form supervised loss over preference pairs, because the intractable
+            partition function <code>Z(x)</code> cancels algebraically inside the Bradley–Terry sigmoid.
+          </p>
+        </div>
+
+        <div class="provenance-grid">
+          <div class="prov-box"><strong>Where the Data Comes From</strong>500 seminar-specific preference pairs authored by biology professors pairing faithful 1859 quotes with modern genetic context (vs. anachronistic or uncontextualized answers).</div>
+          <div class="prov-box"><strong>How Stage 4 Helps</strong>Drops VRAM from ~112 GB to ~14.5 GB (LoRA) or ~5.0 GB (QLoRA) and eliminates PPO instability—while watching for <em>likelihood displacement</em> (mitigated via DPO + NLL anchor).</div>
+        </div>
+
+        <div class="lab">
+          <p class="col-label">Interactive LoRA Rank / VRAM Budget &amp; DPO Implicit Reward Simulator</p>
+          <div class="lab-grid">
+            <div>
+              <div class="field"><label for="s4-r">LoRA Rank r (4096×4096 projection): <strong id="s4-r-l">8</strong></label><input id="s4-r" type="range" min="4" max="64" step="4" value="8" /></div>
+              <div class="field"><label for="s4-beta">DPO β (KL temperature): <strong id="s4-beta-l">0.10</strong></label><input id="s4-beta" type="range" min="0.05" max="0.50" step="0.05" value="0.10" /></div>
+              <div class="field"><label for="s4-gap">Log-Ratio Gap (log π_w/ref - log π_l/ref): <strong id="s4-gap-l">+3.40</strong></label><input id="s4-gap" type="range" min="-4" max="8" step="0.2" value="3.4" /></div>
+            </div>
+            <div id="s4-out"></div>
+          </div>
+        </div>
+
+        <div class="io-grid">
+          <div class="io-card">
+            <h4>Raw DPO Seminar Preference Pair (1859 Text + Modern Context)</h4>
+            <pre class="code-out">PROMPT: How does Darwin's Chapter III closing synthesis relate to modern evolutionary genetics?
+
+CHOSEN: Darwin's closing paragraph emphasizes that every organic being strives to increase at a geometrical ratio and faces checks at some period of life—yet he candidly admits our "ignorance on the mutual relations of all organic beings." While Darwin lacked knowledge of Mendelian inheritance and DNA mutation (writing 7 years before Mendel's paper gained recognition), his demographic framework of geometric growth plus differential survival maps directly onto modern allele-frequency dynamics and fitness landscapes.
+
+REJECTED: Darwin discovered DNA mutations in Chapter III and proved mathematically how chromosomes mutate during the struggle for existence.</pre>
+          </div>
+          <div class="io-card">
+            <h4>Raw LoRA Merge &amp; DPO Output Dict</h4>
+            <pre class="code-out">LoRALinear(4096, 4096, r=8, alpha=16):
+  frozen W_0     = 16,777,216 params
+  trainable A+B  =     65,536 params (0.39%)
+  merge_weights(): W_merged = W_0 + 2.0 * (B @ A) -> 0 ms serving overhead
+
+dpo_loss(beta=0.10):
+  {"loss": 0.5375, "r_chosen": +0.160, "r_rejected": -0.180, "margin": +0.340}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 5 -->
+      <section class="stage-section" id="stage-5">
+        <div class="stage-head">
+          <div>
+            <div class="kicker" style="margin-bottom:4px;">Part II · Stage 05 · Model Compression</div>
+            <h2>Knowledge Distillation: Compressing a 70B Darwin Teacher Into an Offline 0.5B Student</h2>
+          </div>
+          <a class="btn btn-outline btn-small" href="https://github.com/gafergus/llm-training-handbook/blob/main/docs/part2/05-knowledge-distillation.md" target="_blank" rel="noopener">Full Chapter &amp; PyTorch Code ↗</a>
+        </div>
+
+        <div class="prose">
+          <p>
+            A 70B model excels at synthesizing Darwin's entire treatise, but it is far too large to run offline on a student's laptop or a field biologist's
+            tablet. <strong>Knowledge Distillation</strong> transfers the Teacher's "dark knowledge"—its full temperature-softened probability distribution
+            <code>p_T^(τ)</code> across all 50,257 tokens—into a compact 0.5B Student. Rather than learning from a brittle one-hot label, the Student sees
+            that after Darwin's ecological-web climax (<em>"...determine, through the intervention first of mice and then of bees, the frequency of certain..."</em>),
+            <code>" flowers"</code> (0.74), <code>" plants"</code> (0.16), and <code>" clover"</code> (0.09) are all semantically coherent, whereas
+            <code>" wolves"</code> (0.01) is a severe hallucination.
+          </p>
+          <p>
+            Choice of divergence is critical for small students. <strong>Forward KL</strong> (<code>D_KL(p_T || p_S)</code>) is <em>mode-covering</em>:
+            it forces a low-capacity student to stretch probability mass over every tail mode of the teacher, producing blurry hallucinations.
+            <strong>Reverse KL</strong> (<code>D_KL(p_S || p_T)</code>, MiniLLM) is <em>mode-seeking</em>: it penalizes any token where <code>p_S &gt; 0</code>
+            and <code>p_T ≈ 0</code> ruthlessly, letting the small student concentrate its limited capacity on the teacher's primary accurate modes.
+          </p>
+        </div>
+
+        <div class="provenance-grid">
+          <div class="prov-box"><strong>Where the Data Comes From</strong>Temperature-scaled teacher logits (for same-tokenizer white-box KD) or verified teacher chain-of-thought completions (SeqKD) over 10,000 prompts on Darwin's corpus.</div>
+          <div class="prov-box"><strong>How Stage 5 Helps</strong>Delivers ~45× lower serving cost and offline device execution while Reverse KL + τ² gradient scaling suppress small-model hallucinations.</div>
+        </div>
+
+        <div class="lab">
+          <p class="col-label">Interactive Forward KL vs. Reverse KL vs. JSD Comparator on Darwin's Ecological-Web Climax</p>
+          <div class="lab-grid">
+            <div>
+              <div class="field"><label for="s5-hall">Student Hallucination Mass on " wolves" (Teacher p_T = 0.01): <strong id="s5-hall-l">0.25</strong></label><input id="s5-hall" type="range" min="0.02" max="0.45" step="0.01" value="0.25" /></div>
+              <div class="field"><label for="s5-tau">Distillation Temperature τ (gradients scaled by τ²): <strong id="s5-tau-l">2.0</strong></label><input id="s5-tau" type="range" min="1.0" max="4.0" step="0.5" value="2.0" /></div>
+              <pre class="code-out" style="margin-top:10px;">PREFIX (Darwin Ch. III, Para 19):
+"...the presence of a feline animal in large numbers in a district might determine, through the intervention first of mice and then of bees, the frequency of certain ___"</pre>
+            </div>
+            <div id="s5-out"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 6 -->
+      <section class="stage-section" id="stage-6">
+        <div class="stage-head">
+          <div>
+            <div class="kicker" style="margin-bottom:4px;">Part II · Stage 06 · Reinforcement Learning with Verifiable Rewards (RLVR)</div>
+            <h2>RFT (STaR) &amp; RLOO: Self-Improving on Darwin's Exact Geometrical Increase Math</h2>
+          </div>
+          <a class="btn btn-outline btn-small" href="https://github.com/gafergus/llm-training-handbook/blob/main/docs/part2/06-rl-finetuning.md" target="_blank" rel="noopener">Full Chapter &amp; PyTorch Code ↗</a>
+        </div>
+
+        <div class="prose">
+          <p>
+            Neural reward models (Stage 3) can always be gamed because they are imperfect proxies. Whenever a task has a <strong>programmatically verifiable
+            answer</strong>—mathematics, unit-tested code, or quantitative calculations—we can replace the learned reward model with an exact Python oracle
+            <code>R(x, y) ∈ {0, 1}</code>. Remarkably, Darwin's Chapter III contains one of the most famous quantitative calculations in the history of biology:
+            Linnaeus's two-seed annual plant (<code>2^20 = 1,048,576</code> plants after 20 years) and the geometrical increase of elephants.
+          </p>
+          <p>
+            Given a verifiable question derived from this verbatim paragraph, we sample <code>K = 4</code> candidate reasoning traces from the current policy.
+            <strong>Rejection Sampling Fine-Tuning (RFT / STaR)</strong> simply discards failed attempts and runs SFT on the winners—simple, but blind to
+            <em>why</em> the wrong traces failed. <strong>REINFORCE Leave-One-Out (RLOO)</strong> computes an exact, provably unbiased baseline for each rollout
+            <code>i</code> from the mean of the <em>other</em> <code>K - 1</code> rollouts, <code>b_i = (1/(K-1)) Σ_{j≠i} R_j</code>, reinforcing valid derivations
+            and actively suppressing arithmetic errors with <strong>zero Critic parameters</strong>.
+          </p>
+        </div>
+
+        <div class="provenance-grid">
+          <div class="prov-box"><strong>Where the Data Comes From</strong>Quantitative problems extracted from Darwin's Paragraph 6 (and GSM8K/MATH benchmarks) paired with a deterministic Python verifier checking the final <code>####</code> answer.</div>
+          <div class="prov-box"><strong>How Stage 6 Helps</strong>Eliminates reward-model hacking and human grading bottlenecks—allowing the model to discover multi-step derivations through verifiable trial and error.</div>
+        </div>
+
+        <div class="book-excerpt">
+          <div class="book-excerpt-head">
+            <span>Verbatim Project Gutenberg #1228 · Chapter III, Paragraph 6 (Geometrical Ratio of Increase)</span>
+            <span id="p6-meta"></span>
+          </div>
+          <blockquote id="p6-text"></blockquote>
+        </div>
+
+        <div class="lab">
+          <p class="col-label">Interactive RFT vs. Unbiased RLOO Simulator on Linnaeus's 20-Year Two-Seed Plant Problem (Gold = 1,048,576)</p>
+          <div class="lab-grid">
+            <div>
+              <p style="font-size:13px;color:var(--ink-secondary);margin-top:0;">Toggle which of the <code>K = 4</code> sampled rollouts pass the exact Python verifier (<code>#### 1048576</code>):</p>
+              <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="s6-1" checked style="width:auto;" /> y₁ Correct (2²⁰ = 1,048,576)</label>
+                <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="s6-2" style="width:auto;" /> y₂ Error (2×20 = 40)</label>
+                <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="s6-3" checked style="width:auto;" /> y₃ Correct (1024² = 1,048,576)</label>
+                <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="s6-4" style="width:auto;" /> y₄ Error (2¹⁹ = 524,288)</label>
+              </div>
+              <pre class="code-out" style="margin-top:10px;">PROMPT: In Darwin's Chapter III citation of Linnaeus, an annual plant produces 2 seeds each year, and every seedling produces 2 seeds the next year. Starting from 1 plant in year 0, how many plants exist in year 20? Give exact integer after ####.</pre>
+            </div>
+            <div id="s6-out"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 7 -->
+      <section class="stage-section" id="stage-7">
+        <div class="stage-head">
+          <div>
+            <div class="kicker" style="margin-bottom:4px;">Part II · Stage 07 · Frontier Reasoning RL</div>
+            <h2>GRPO, Dr. GRPO &amp; Schulman k3 KL: Critic-Free Reasoning at Scale</h2>
+          </div>
+          <a class="btn btn-outline btn-small" href="https://github.com/gafergus/llm-training-handbook/blob/main/docs/part2/07-grpo.md" target="_blank" rel="noopener">Full Chapter &amp; PyTorch Code ↗</a>
+        </div>
+
+        <div class="prose">
+          <p>
+            RLOO (Stage 6) removes the Critic, but because it has no importance-sampling clipping, each expensive rollout batch can only be used for
+            <strong>one</strong> gradient step. <strong>Group Relative Policy Optimization (GRPO)</strong> (DeepSeekMath / DeepSeek-R1) fuses the best of
+            both worlds: it samples a group of <code>G</code> full chain-of-thought completions per prompt, grades them with a verifiable oracle, normalizes
+            their advantages within the group, and runs <strong>multiple inner clipped PPO epochs</strong>—regularized by Schulman's unbiased,
+            strictly non-negative <code>k3</code> KL estimator <code>(π_ref/π_θ) - ln(π_ref/π_θ) - 1 ≥ 0</code>.
+          </p>
+          <p>
+            Recent refinements—<strong>Dr. GRPO</strong> (Liu et al., 2025) and <strong>DAPO</strong> (Yu et al., 2025)—further showed that dividing by
+            <code>std(r)</code> over-weights extreme easy/hard prompts and dividing by response length <code>|o_i|</code> subtly rewards rambling wrong answers.
+            Use the toggle below to compare classic GRPO z-scores directly against Dr. GRPO's unnormalized group advantages.
+          </p>
+        </div>
+
+        <div class="provenance-grid">
+          <div class="prov-box"><strong>Where the Data Comes From</strong>Multi-step quantitative &amp; ecological problems from Chapter III (e.g., elephant generation compounding &amp; trophic cascade sensitivity) scored in groups of <code>G = 4–16</code> rollouts.</div>
+          <div class="prov-box"><strong>How Stage 7 Helps</strong>Cuts RL memory in half (no Critic), reuses every rollout group across multiple clipped epochs, and prevents KL instability via guaranteed non-negative <code>k3</code> divergence.</div>
+        </div>
+
+        <div class="lab">
+          <p class="col-label">Interactive GRPO vs. Dr. GRPO &amp; Schulman k3 KL Convexity Explorer</p>
+          <div class="lab-grid">
+            <div>
+              <div class="field-row">
+                <div class="field"><label for="s7-r1">o₁ Reward (correct + format): <strong id="s7-l1">1.00</strong></label><input id="s7-r1" type="range" min="0" max="1.5" step="0.1" value="1.0" /></div>
+                <div class="field"><label for="s7-r2">o₂ Reward (wrong + format): <strong id="s7-l2">0.10</strong></label><input id="s7-r2" type="range" min="0" max="1.5" step="0.1" value="0.1" /></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label for="s7-r3">o₃ Reward (correct + format): <strong id="s7-l3">1.00</strong></label><input id="s7-r3" type="range" min="0" max="1.5" step="0.1" value="1.0" /></div>
+                <div class="field"><label for="s7-r4">o₄ Reward (wrong, no ####): <strong id="s7-l4">0.00</strong></label><input id="s7-r4" type="range" min="0" max="1.5" step="0.1" value="0.0" /></div>
+              </div>
+              <div class="field"><label for="s7-u">Policy Log-Ratio u = ln(π_ref / π_θ): <strong id="s7-u-l">-0.22</strong></label><input id="s7-u" type="range" min="-1.6" max="1.6" step="0.1" value="-0.2" /></div>
+              <div class="field">
+                <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--ink);">
+                  <input type="checkbox" id="s7-dr" style="width:auto;" />
+                  Use <strong>Dr. GRPO</strong> (drop <code>/ std(r)</code> difficulty bias)
+                </label>
+              </div>
+            </div>
+            <div id="s7-out"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 8: LIVE PYTHON LAB -->
+      <section class="stage-section" id="python-lab">
+        <div class="stage-head">
+          <div>
+            <div class="kicker" style="margin-bottom:4px;">Section 08 · In-Browser CPython (Pyodide WebAssembly)</div>
+            <h2>Run All 7 Stages Live on Darwin's Chapter III in Your Browser</h2>
+          </div>
+          <span class="ts" id="py-status">Loads on first run (~4s)</span>
+        </div>
+
+        <p class="muted" style="margin-top:0;">
+          Choose <strong>All 7 Stages</strong> or any individual stage below, edit the Python freely, and execute it directly in your browser.
+          Drag the three-line grip in the bottom-right corner of either box to expand it.
+        </p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;" id="py-presets">
+          <button type="button" class="btn btn-small" data-py="all">All 7 Stages (Complete)</button>
+          <button type="button" class="btn btn-outline btn-small" data-py="01">01. Pre-training</button>
+          <button type="button" class="btn btn-outline btn-small" data-py="02">02. SFT Masking</button>
+          <button type="button" class="btn btn-outline btn-small" data-py="03">03. RLHF (RM+PPO)</button>
+          <button type="button" class="btn btn-outline btn-small" data-py="04">04. LoRA &amp; DPO</button>
+          <button type="button" class="btn btn-outline btn-small" data-py="05">05. Distillation</button>
+          <button type="button" class="btn btn-outline btn-small" data-py="06">06. RFT &amp; RLOO</button>
+          <button type="button" class="btn btn-outline btn-small" data-py="07">07. GRPO &amp; k3</button>
+        </div>
+
+        <textarea id="py-code" class="py-editor"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn" id="py-run">Run Python</button>
+          <button type="button" class="btn btn-outline" id="py-reset">Reset Code</button>
+          <button type="button" class="btn btn-outline" id="py-expand">Expand Boxes</button>
+        </div>
+        <pre class="code-out py-output" id="py-out">Click "Run Python" to execute real Python over Darwin's Chapter III directly in your browser.</pre>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© 2026 Glen Ferguson, Ph.D. · Public-domain source text courtesy of <a href="https://www.gutenberg.org/ebooks/1228" target="_blank" rel="noopener">Project Gutenberg (#1228)</a>.</span>
+      <span><a href="../portfolio/">Portfolio</a> · <a href="https://github.com/gafergus/llm-training-handbook" target="_blank" rel="noopener">github.com/gafergus/llm-training-handbook</a></span>
+    </div>
+  </footer>
+
+  <script src="chapter3_data.js?v=2026-12-24"></script>
+  <script src="app.js?v=2026-12-24"></script>
+</body>
+</html>

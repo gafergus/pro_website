@@ -1041,6 +1041,10 @@
     var activeStage = "ch1";
 
     workspaceEl.innerHTML =
+      '<div style="background:#e7f2ed;border:1px solid #9dc5b5;border-radius:4px;padding:14px 18px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">' +
+        '<div style="font-size:13.5px;color:#161615;"><strong>Dedicated Monograph Page:</strong> Walk through all 7 LLM training stages using verbatim multi-paragraph text from Charles Darwin\'s <em>On the Origin of Species</em> (Project Gutenberg #1228, Chapter III, 8,091 real GPT-2 BPE tokens).</div>' +
+        '<a class="btn btn-small" href="../llm-training/">Open Dedicated LLM Training Page ↗</a>' +
+      '</div>' +
       introHTML(
         "Explore all <strong>7 stages</strong> of the LLM Training Handbook — from autoregressive Pre-training and assistant-only SFT through RLHF (Reward Modeling + PPO-Clip), LoRA &amp; DPO, Knowledge Distillation, RFT/RLOO, and GRPO. Each stage lets you manipulate live parameters and inspect exact Raw Input → Plugged-in Numbers → Raw Output traces.",
         [
