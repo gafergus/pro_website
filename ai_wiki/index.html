@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI &amp; Harness Engineering Wiki — Glen Ferguson, Ph.D.</title>
-  <meta name="description" content="Interactive AI Engineering Wiki covering Harness Engineering (Claude vs Gemini vs GPT), Recursive Self-Improvement (RSI), and LLM Training—with an instant MBA / Business View toggle." />
+  <meta name="description" content="Interactive AI Engineering Wiki covering Harness Engineering (Claude vs Gemini vs GPT), Recursive Self-Improvement (RSI), and LLM Training—with an instant Plain English toggle." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -199,7 +199,7 @@
     <aside class="sidebar">
       <div class="sidebar-head">
         <div class="brand-row">
-          <a href="../">← Glen Ferguson, Ph.D.</a>
+          <a href="../">← Home · Glen Ferguson</a>
           <span class="count-pill" id="count"></span>
         </div>
         <input class="search-box" id="search" placeholder="Search Harness, RSI, GRPO, LoRA..." oninput="render()" />
@@ -214,13 +214,13 @@
     <div class="main-pane">
       <header class="topbar">
         <nav class="nav-links">
-          <a href="../">Overview</a>
+          <a href="../">← Home</a>
           <a href="../portfolio/">Portfolio</a>
           <a href="../llm-training/">LLM Training</a>
           <a href="./" class="current">AI Wiki</a>
         </nav>
         <div class="controls-row">
-          <button type="button" class="mba-toggle" id="mba-btn" onclick="toggleMBA()">MBA / Business View: OFF</button>
+          <button type="button" class="mba-toggle" id="mba-btn" onclick="toggleMBA()">Plain English: OFF</button>
           <button type="button" class="mj-pill-btn" id="global-font-dec" title="Smaller text">A−</button>
           <span style="font-size:12px;color:var(--mj-ink-muted);font-family:monospace;" id="global-font-lbl">100%</span>
           <button type="button" class="mj-pill-btn" id="global-font-inc" title="Larger text">A+</button>
@@ -272,7 +272,7 @@
       mbaMode = !mbaMode;
       var btn = document.getElementById("mba-btn");
       btn.classList.toggle("active", mbaMode);
-      btn.textContent = mbaMode ? "MBA / Business View: ON" : "MBA / Business View: OFF";
+      btn.textContent = mbaMode ? "Plain English: ON" : "Plain English: OFF";
       render();
     }
 
@@ -312,12 +312,12 @@
       selected = a.id;
 
       var bodyMd = mbaMode
-        ? (a.mbaContent || "## Executive Summary\n\nThis custom note does not yet have a separate MBA translation. Switch back to Technical View or click Edit to add an executive summary.")
+        ? (a.mbaContent || "## Plain English Summary\n\nThis custom note does not yet have a Plain English version. Switch back to Technical View or click Edit to add one.")
         : a.content;
 
       var banner = mbaMode
-        ? '<div class="mode-banner"><span><strong>MBA / Business View Active:</strong> Plain-English analogies, ROI framing, and executive questions—zero math jargon.</span><button type="button" class="mj-pill-btn" onclick="toggleMBA()">Switch to Technical View</button></div>'
-        : '<div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button type="button" class="mj-pill-btn" onclick="toggleMBA()">Restate in Plain Business / MBA English →</button></div>';
+        ? '<div class="mode-banner"><span><strong>Plain English Mode Active:</strong> Everyday analogies, clear impact, and practical questions—no math jargon.</span><button type="button" class="mj-pill-btn" onclick="toggleMBA()">Switch to Technical View</button></div>'
+        : '<div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button type="button" class="mj-pill-btn" onclick="toggleMBA()">Read in Plain English →</button></div>';
 
       el.innerHTML =
         banner +
@@ -348,7 +348,7 @@
           '<div style="display:flex;gap:10px;"><select id="ed-cat">' + cats + '</select><input id="ed-tags" value="' + esc(a && a.tags ? a.tags.join(", ") : '') + '" placeholder="Tags (comma-separated)" /></div>' +
           '<label style="font-size:12px;color:var(--mj-ink-muted);">Technical View (Markdown)</label>' +
           '<textarea id="ed-content">' + esc(a ? a.content : '') + '</textarea>' +
-          '<label style="font-size:12px;color:var(--mj-ink-muted);">MBA / Business View (Optional Markdown)</label>' +
+          '<label style="font-size:12px;color:var(--mj-ink-muted);">Plain English Version (Optional Markdown)</label>' +
           '<textarea id="ed-mba" style="min-height:140px;">' + esc(a && a.mbaContent ? a.mbaContent : '') + '</textarea>' +
           '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
             '<button type="button" class="mj-pill-btn" onclick="cancelEdit()">Cancel</button>' +
