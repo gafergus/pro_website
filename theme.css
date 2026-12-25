@@ -280,23 +280,22 @@
   to { transform: scaleX(1); }
 }
 
-/* Subtle Ambient Page Background (Reuses each page's Nano Banana line art — clearly visible without hurting readability) */
+/* Subtle Ambient Page Background — framed cleanly on the right side, visible in all browsers */
 .gf-page-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background-repeat: no-repeat;
-  background-position: center center;
-  background-size: cover;
-  opacity: 0.30;
-  mix-blend-mode: screen;
-  filter: brightness(1.22) saturate(1.25) contrast(1.08);
+  background-position: right 2% top 18%;
+  background-size: min(960px, 72vw) auto;
+  opacity: 0.42;
+  filter: brightness(1.18) saturate(1.22);
   transition: opacity 0.35s ease, filter 0.35s ease;
 }
 
 [data-theme="light"] .gf-page-bg {
-  opacity: 0.16;
+  opacity: 0.18;
   mix-blend-mode: multiply;
   filter: invert(1) hue-rotate(180deg) contrast(1.25);
 }
