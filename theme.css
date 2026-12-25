@@ -280,7 +280,7 @@
   to { transform: scaleX(1); }
 }
 
-/* Subtle Ambient Page Background (Reuses each page's Nano Banana line art at whisper opacity) */
+/* Subtle Ambient Page Background (Reuses each page's Nano Banana line art — clearly visible without hurting readability) */
 .gf-page-bg {
   position: fixed;
   inset: 0;
@@ -288,20 +288,20 @@
   pointer-events: none;
   background-repeat: no-repeat;
   background-position: center center;
-  background-size: min(1180px, 94vw) auto;
-  opacity: 0.095;
+  background-size: cover;
+  opacity: 0.30;
   mix-blend-mode: screen;
-  filter: saturate(1.1) contrast(1.05);
+  filter: brightness(1.22) saturate(1.25) contrast(1.08);
   transition: opacity 0.35s ease, filter 0.35s ease;
 }
 
 [data-theme="light"] .gf-page-bg {
-  opacity: 0.055;
+  opacity: 0.16;
   mix-blend-mode: multiply;
-  filter: invert(1) hue-rotate(180deg) contrast(1.15);
+  filter: invert(1) hue-rotate(180deg) contrast(1.25);
 }
 
-/* Keep all page shells cleanly above the ambient background with high-contrast readability */
+/* Keep all page shells cleanly above the ambient background with frosted-glass readability */
 .mj-shell,
 .wiki-shell,
 .site-header,
@@ -312,24 +312,48 @@ main.wrap,
   z-index: 1;
 }
 
+[data-theme="dark"] .mj-rail,
+[data-theme="dark"] .sidebar,
+[data-theme="dark"] .area-tabs {
+  background: rgba(14, 16, 21, 0.78) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+[data-theme="light"] .mj-rail,
+[data-theme="light"] .sidebar,
+[data-theme="light"] .area-tabs {
+  background: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 [data-theme="dark"] .mj-card,
 [data-theme="dark"] .metric-card,
 [data-theme="dark"] .stage-section,
 [data-theme="dark"] .project-stage,
-[data-theme="dark"] .toc {
-  background: rgba(17, 19, 24, 0.90);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+[data-theme="dark"] .toc,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .io-card,
+[data-theme="dark"] .lab,
+[data-theme="dark"] .output-panel {
+  background: rgba(17, 19, 24, 0.76) !important;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
 }
 
 [data-theme="light"] .mj-card,
 [data-theme="light"] .metric-card,
 [data-theme="light"] .stage-section,
 [data-theme="light"] .project-stage,
-[data-theme="light"] .toc {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+[data-theme="light"] .toc,
+[data-theme="light"] .stat-card,
+[data-theme="light"] .io-card,
+[data-theme="light"] .lab,
+[data-theme="light"] .output-panel {
+  background: rgba(255, 255, 255, 0.80) !important;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
 }
 
 
