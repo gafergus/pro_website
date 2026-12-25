@@ -1,4 +1,4 @@
-/* AI & Harness Engineering Wiki — Complete Knowledge Base with Technical + MBA / Business Views */
+/* AI & Harness Engineering Wiki — Complete Knowledge Base with Technical + Plain English Views */
 window.WIKI_REFERENCES = [
   { title: "Interactive Portfolio", sub: "7 Open-Source Systems & Pyodide Runner", href: "../portfolio/" },
   { title: "LLM Training Monograph", sub: "Darwin Ch. III (PG #1228) Across All 7 Stages", href: "../llm-training/" },
