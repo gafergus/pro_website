@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=2026-12-23g" />
+  <link rel="stylesheet" href="../theme.css?v=2026-12-25" />
 </head>
 <body>
   <header class="site-header">
@@ -19,12 +20,13 @@
         <a href="./" class="current">Portfolio</a>
         <a href="../llm-training/">LLM Training</a>
         <a href="../ai_wiki/">AI Wiki</a>
-        <a href="../resume.pdf?v=2026-12-23">Résumé</a>
+        <a href="../resumes/ai-engineering.pdf?v=2026-12-25">Résumé</a>
         <a href="https://github.com/gafergus" target="_blank" rel="noopener">GitHub</a>
-        <span class="global-text-controls" aria-label="Text size controls">
+        <span class="global-text-controls" aria-label="Text size and theme controls">
           <button type="button" class="btn btn-outline btn-small" id="global-font-dec" title="Shrink page text">A−</button>
           <span class="ts" id="global-font-lbl">100%</span>
           <button type="button" class="btn btn-outline btn-small" id="global-font-inc" title="Enlarge page text">A+</button>
+          <button type="button" class="mj-pill-btn" id="theme-toggle">☀ Light</button>
         </span>
       </nav>
     </div>
@@ -35,9 +37,8 @@
       <div class="hero-kicker">Selected Open-Source Systems · 2026</div>
       <h1>Verifiable AI systems, built to be tested in the open.</h1>
       <p>
-        Seven repositories spanning production agent harnesses, auditable multi-agent risk triage,
-        high-throughput healthcare entity resolution, LLM training through GRPO, sparse-data distillation,
-        and regulatory pre-review. Choose a repository below to run its interactive example or execute Python directly in your browser.
+        Seven open-source engineering systems—each explained in plain English, backed by real data, and testable right here in your browser.
+        Choose any repository below to explore its interactive simulator, inspect recorded demos, or run live Python via WebAssembly.
       </p>
     </section>
 
@@ -67,6 +68,7 @@
     </div>
   </footer>
 
-  <script src="app.js?v=2026-12-24"></script>
+  <script src="../theme.js?v=2026-12-25"></script>
+  <script src="app.js?v=2026-12-25"></script>
 </body>
 </html>

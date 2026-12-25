@@ -1,289 +1,433 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Learning Wiki</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0a0a0f; color: #c9d1d9; font-family: 'Courier New', monospace; min-height: 100vh; display: flex; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI &amp; Harness Engineering Wiki — Glen Ferguson, Ph.D.</title>
+  <meta name="description" content="Interactive AI Engineering Wiki covering Harness Engineering (Claude vs Gemini vs GPT), Recursive Self-Improvement (RSI), and LLM Training—with an instant MBA / Business View toggle." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../theme.css?v=2026-12-25" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--mj-bg);
+      color: var(--mj-ink);
+      font: 15.5px/1.72 "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--mj-accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
 
-  /* Sidebar */
-  .sidebar { width: 280px; min-width: 240px; border-right: 1px solid #1e1e2e; display: flex; flex-direction: column; height: 100vh; position: sticky; top: 0; }
-  .sidebar-head { padding: 20px 16px 12px; border-bottom: 1px solid #1e1e2e; }
-  .sidebar-head h1 { font-size: 18px; color: #e94560; letter-spacing: 2px; font-weight: bold; margin-bottom: 12px; }
-  .sidebar-head h1 span { color: #4a4a6a; font-weight: normal; font-size: 13px; letter-spacing: 0; margin-left: 6px; }
-  .search-box { width: 100%; padding: 8px 12px; background: #111118; border: 1px solid #1e1e2e; border-radius: 3px; color: #aaa; font-size: 14px; font-family: inherit; outline: none; }
-  .search-box:focus { border-color: #2a2a50; }
-  .filters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
-  .filter-btn { padding: 5px 10px; font-size: 13px; background: transparent; border: 1px solid #1e1e2e; border-radius: 3px; color: #6e7681; cursor: pointer; font-family: inherit; letter-spacing: 0.5px; }
-  .filter-btn.active { background: #e94560; border-color: #e94560; color: #fff; }
-  .article-list { flex: 1; overflow-y: auto; padding: 6px 0; }
-  .article-item { padding: 10px 16px; cursor: pointer; border-left: 3px solid transparent; font-size: 15px; color: #6e7681; line-height: 1.4; }
-  .article-item:hover { background: #111118; }
-  .article-item.active { border-left-color: #e94560; background: #111120; color: #c9d1d9; }
-  .article-item .cat { font-size: 12px; color: #4a4a6a; margin-top: 2px; }
-  .sidebar-foot { padding: 10px; border-top: 1px solid #1e1e2e; display: flex; gap: 6px; }
-  .btn-new { flex: 1; padding: 9px; background: #e94560; border: none; border-radius: 3px; color: #fff; cursor: pointer; font-size: 14px; font-weight: bold; font-family: inherit; }
-  .btn-reset { padding: 9px 12px; background: transparent; border: 1px solid #1e1e2e; border-radius: 3px; color: #4a4a6a; cursor: pointer; font-size: 13px; font-family: inherit; }
+    .wiki-shell {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      min-height: 100vh;
+    }
 
-  /* Main content */
-  .main { flex: 1; overflow-y: auto; height: 100vh; }
-  .content { max-width: 740px; padding: 32px 40px; }
-  .content h2 { font-size: 26px; color: #fff; margin-bottom: 8px; font-weight: bold; }
-  .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-  .meta .cat-badge { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; padding: 3px 10px; border-radius: 3px; font-weight: bold; }
-  .meta .date { font-size: 13px; color: #4a4a6a; }
-  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 20px; }
-  .tag { font-size: 13px; padding: 4px 9px; background: #111120; border: 1px solid #1e1e2e; border-radius: 3px; color: #6e7681; }
-  .body { border-top: 1px solid #1e1e2e; padding-top: 20px; font-size: 16px; line-height: 1.9; }
-  .body h3 { font-size: 19px; font-weight: bold; color: #e94560; margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #1e1e2e; }
-  .body p { margin-bottom: 14px; }
-  .body strong { color: #ddd; }
-  .body code { background: #161b22; padding: 2px 6px; border-radius: 3px; font-size: 14.5px; color: #e8a0bf; }
-  .body ul { margin: 6px 0 14px 20px; }
-  .body li { margin-bottom: 3px; }
-  .actions { margin-top: 32px; padding-top: 16px; border-top: 1px solid #1e1e2e; display: flex; gap: 8px; }
-  .btn-edit, .btn-del { padding: 7px 16px; background: transparent; border: 1px solid #1e1e2e; border-radius: 3px; color: #6e7681; cursor: pointer; font-size: 14px; font-family: inherit; }
-  .btn-del { border-color: #2a1520; color: #664; }
-  .btn-confirm-del { padding: 7px 16px; background: #a02040; border: none; border-radius: 3px; color: #fff; cursor: pointer; font-size: 14px; font-family: inherit; }
+    /* Left Sidebar (Midjourney-web clean rail) */
+    .sidebar {
+      position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column;
+      background: var(--mj-surface);
+      border-right: 1px solid var(--mj-border);
+    }
+    .sidebar-head {
+      padding: 20px 18px 14px;
+      border-bottom: 1px solid var(--mj-border);
+    }
+    .brand-row {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+    }
+    .brand-row a { font-size: 14px; font-weight: 600; color: var(--mj-ink); }
+    .count-pill {
+      font-size: 11px; color: var(--mj-ink-muted);
+      background: var(--mj-pill-bg); border: 1px solid var(--mj-border);
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .search-box {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      background: var(--mj-surface-elev); border: 1px solid var(--mj-border-strong);
+      color: var(--mj-ink); font: 13.5px "Inter", sans-serif; outline: none;
+    }
+    .search-box:focus { border-color: var(--mj-ink); }
 
-  /* Editor */
-  .editor { display: flex; flex-direction: column; gap: 10px; }
-  .editor input, .editor select, .editor textarea { width: 100%; padding: 10px 12px; background: #111118; border: 1px solid #1e1e2e; border-radius: 3px; color: #c9d1d9; font-size: 15px; font-family: 'Courier New', monospace; outline: none; }
-  .editor textarea { resize: vertical; min-height: 300px; line-height: 1.7; }
-  .editor .row { display: flex; gap: 10px; }
-  .editor .row > * { flex: 1; }
-  .editor-actions { display: flex; gap: 8px; justify-content: flex-end; }
-  .btn-save { padding: 9px 20px; background: #e94560; border: none; border-radius: 3px; color: #fff; cursor: pointer; font-size: 14px; font-weight: bold; font-family: inherit; }
-  .btn-cancel { padding: 9px 16px; background: transparent; border: 1px solid #1e1e2e; border-radius: 3px; color: #6e7681; cursor: pointer; font-size: 14px; font-family: inherit; }
+    .article-list { flex: 1; overflow-y: auto; padding: 10px; }
+    .article-item {
+      padding: 10px 12px; border-radius: 10px; cursor: pointer;
+      margin-bottom: 4px; transition: background 0.14s;
+      border: 1px solid transparent;
+    }
+    .article-item:hover { background: var(--mj-surface-elev); }
+    .article-item.active {
+      background: var(--mj-surface-hover);
+      border-color: var(--mj-border-strong);
+    }
+    .article-item .atitle { font-size: 13.5px; font-weight: 500; color: var(--mj-ink); line-height: 1.35; }
+    .article-item .acat { font-size: 11px; color: var(--mj-ink-muted); margin-top: 3px; }
 
-  /* Empty state */
-  .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 80vh; color: #2a2a40; text-align: center; }
-  .empty .hex { font-size: 48px; opacity: 0.3; margin-bottom: 10px; }
-  .empty p { font-size: 15px; max-width: 340px; line-height: 1.6; }
+    .sidebar-foot {
+      padding: 12px 14px; border-top: 1px solid var(--mj-border);
+      display: flex; gap: 8px;
+    }
 
-  /* Reference links section */
-  .ref-section { margin-top: 40px; padding-top: 20px; border-top: 1px solid #1e1e2e; }
-  .ref-section h3 { font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: #4a4a6a; margin-bottom: 12px; }
-  .ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .ref-link { display: block; padding: 12px 14px; background: #111118; border: 1px solid #1e1e2e; border-radius: 3px; text-decoration: none; color: #c9d1d9; font-size: 14px; line-height: 1.4; transition: border-color 0.15s; }
-  .ref-link:hover { border-color: #e94560; }
-  .ref-link .ref-sub { font-size: 12px; color: #4a4a6a; margin-top: 3px; }
+    /* Main Pane */
+    .main-pane { min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 32px;
+      background: var(--mj-header-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--mj-border);
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; flex-wrap: wrap; }
+    .nav-links a { color: var(--mj-ink-2); }
+    .nav-links a:hover, .nav-links a.current { color: var(--mj-ink); font-weight: 600; }
 
-  /* GitHub link */
-  .gh-link { display: inline-block; margin-top: 8px; font-size: 13px; color: #4a4a6a; text-decoration: none; letter-spacing: 0.5px; }
-  .gh-link:hover { color: #e94560; }
+    .controls-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-  @media (max-width: 700px) {
-    body { flex-direction: column; }
-    .sidebar { width: 100%; height: auto; position: static; max-height: 45vh; }
-    .content { padding: 20px 16px; }
-    .ref-grid { grid-template-columns: 1fr; }
-  }
-</style>
+    /* Highlighted MBA / Business Toggle */
+    .mba-toggle {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 999px;
+      border: 1px solid var(--mj-accent-2);
+      background: var(--mj-accent-bg);
+      color: var(--mj-accent-2);
+      font: 600 12.5px "Inter", sans-serif;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .mba-toggle.active {
+      background: var(--mj-accent-2);
+      color: #ffffff;
+    }
+
+    /* Area Tabs (Harness Engineering, RSI, LLM Training, etc.) */
+    .area-tabs {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      padding: 14px 32px;
+      border-bottom: 1px solid var(--mj-border);
+      background: var(--mj-surface);
+    }
+    .area-tab {
+      padding: 6px 13px; border-radius: 999px;
+      border: 1px solid var(--mj-border);
+      background: transparent; color: var(--mj-ink-2);
+      font: 500 12.5px "Inter", sans-serif; cursor: pointer;
+    }
+    .area-tab:hover { background: var(--mj-surface-elev); color: var(--mj-ink); }
+    .area-tab.active {
+      background: var(--mj-ink); color: var(--mj-bg); border-color: var(--mj-ink);
+    }
+    .area-tab.featured { border-color: var(--mj-accent-2); }
+
+    /* Reading Area */
+    .content-wrap {
+      max-width: 820px; width: 100%;
+      padding: 36px 40px 80px;
+    }
+    .mode-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 16px; border-radius: 12px; margin-bottom: 22px;
+      background: var(--mj-accent-bg); border: 1px solid var(--mj-accent-2);
+      font-size: 13px; color: var(--mj-ink);
+    }
+    .meta-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .cat-badge {
+      font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--mj-pill-bg); border: 1px solid var(--mj-border-strong); color: var(--mj-ink);
+    }
+    .content-wrap h1.art-title {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(30px, 4vw, 42px); font-weight: 400; line-height: 1.12;
+      margin: 0 0 14px;
+    }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 22px; }
+    .tag {
+      font-size: 11.5px; padding: 3px 9px; border-radius: 999px;
+      background: var(--mj-surface-elev); border: 1px solid var(--mj-border); color: var(--mj-ink-muted);
+    }
+    .body { border-top: 1px solid var(--mj-border); padding-top: 22px; }
+    .body h3 {
+      font-size: 17px; font-weight: 600; color: var(--mj-ink);
+      margin: 26px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--mj-border);
+    }
+    .body p { margin-bottom: 14px; color: var(--mj-ink-2); }
+    .body strong { color: var(--mj-ink); }
+    .body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+      background: var(--mj-surface-elev); border: 1px solid var(--mj-border);
+      padding: 1px 6px; border-radius: 4px; color: var(--mj-ink);
+    }
+    .body ul { margin: 8px 0 16px 22px; color: var(--mj-ink-2); }
+    .body li { margin-bottom: 7px; }
+
+    .actions {
+      margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--mj-border);
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .ref-section { margin-top: 38px; padding-top: 22px; border-top: 1px solid var(--mj-border); }
+    .ref-section h4 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mj-ink-muted); margin-bottom: 12px; }
+    .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .ref-card {
+      display: block; padding: 13px 15px; border-radius: 12px;
+      background: var(--mj-surface); border: 1px solid var(--mj-border); color: var(--mj-ink);
+    }
+    .ref-card:hover { border-color: var(--mj-border-strong); text-decoration: none; }
+    .ref-card span { display: block; font-size: 12px; color: var(--mj-ink-muted); margin-top: 3px; }
+
+    .editor { display: flex; flex-direction: column; gap: 10px; }
+    .editor input, .editor select, .editor textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      background: var(--mj-surface-elev); border: 1px solid var(--mj-border-strong);
+      color: var(--mj-ink); font: 14px "Inter", sans-serif;
+    }
+    .editor textarea { min-height: 220px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
+
+    @media (max-width: 860px) {
+      .wiki-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; max-height: 46vh; border-right: none; border-bottom: 1px solid var(--mj-border); }
+      .topbar, .area-tabs, .content-wrap { padding-left: 18px; padding-right: 18px; }
+    }
+  </style>
 </head>
 <body>
+  <div class="wiki-shell">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand-row">
+          <a href="../">← Glen Ferguson, Ph.D.</a>
+          <span class="count-pill" id="count"></span>
+        </div>
+        <input class="search-box" id="search" placeholder="Search Harness, RSI, GRPO, LoRA..." oninput="render()" />
+      </div>
+      <div class="article-list" id="list"></div>
+      <div class="sidebar-foot">
+        <button type="button" class="mj-pill-btn primary" style="flex:1;justify-content:center;" onclick="startNew()">+ New Note</button>
+        <button type="button" class="mj-pill-btn" onclick="resetWiki()" title="Restore default wiki">Reset</button>
+      </div>
+    </aside>
 
-<div class="sidebar">
-  <div class="sidebar-head">
-    <h1>AI WIKI <span id="count"></span></h1>
-    <a class="gh-link" href="../" style="margin-bottom:8px;display:inline-block">← Back to Main Site</a>
-    <input class="search-box" id="search" placeholder="Search articles..." oninput="render()">
-    <div class="filters" id="filters"></div>
+    <div class="main-pane">
+      <header class="topbar">
+        <nav class="nav-links">
+          <a href="../">Overview</a>
+          <a href="../portfolio/">Portfolio</a>
+          <a href="../llm-training/">LLM Training</a>
+          <a href="./" class="current">AI Wiki</a>
+        </nav>
+        <div class="controls-row">
+          <button type="button" class="mba-toggle" id="mba-btn" onclick="toggleMBA()">MBA / Business View: OFF</button>
+          <button type="button" class="mj-pill-btn" id="global-font-dec" title="Smaller text">A−</button>
+          <span style="font-size:12px;color:var(--mj-ink-muted);font-family:monospace;" id="global-font-lbl">100%</span>
+          <button type="button" class="mj-pill-btn" id="global-font-inc" title="Larger text">A+</button>
+          <button type="button" class="mj-pill-btn" id="theme-toggle">☀ Light</button>
+        </div>
+      </header>
+
+      <div class="area-tabs" id="filters" role="tablist" aria-label="Wiki Areas"></div>
+
+      <main class="content-wrap" id="content"></main>
+    </div>
   </div>
-  <div class="article-list" id="list"></div>
-  <div class="sidebar-foot">
-    <button class="btn-new" onclick="startNew()">+ New Article</button>
-    <button class="btn-reset" onclick="resetWiki()">Reset</button>
-  </div>
-</div>
 
-<div class="main">
-  <div class="content" id="content"></div>
-</div>
+  <script src="../theme.js?v=2026-12-25"></script>
+  <script src="wiki_data.js?v=2026-12-25"></script>
+  <script>
+    var STORAGE_KEY = "ai-wiki-v2";
+    var SEED = window.WIKI_SEED || [];
+    var CATEGORIES = window.WIKI_CATEGORIES || ["All"];
+    var REFERENCES = window.WIKI_REFERENCES || [];
 
-<script>
-const CATEGORIES = ["All","Architecture","Fine-Tuning","Training","RL","Systems","Custom"];
-const CAT_COLORS = {Architecture:"#e94560","Fine-Tuning":"#0f3460",Training:"#533483",RL:"#e07c24",Systems:"#2d6a4f",Custom:"#6c757d"};
-const STORAGE_KEY = "ai_wiki_articles";
+    var articles = [], selected = "harness-architecture-11-lessons", filter = "All", editing = null, confirmDel = null;
+    var mbaMode = false;
 
-const REFERENCES = [
-  { title: "Universal Components", sub: "Decoder-Only Transformers", href: "references/03_universal_components.html" },
-  { title: "Attention Variants", sub: "MHA, MQA, GQA, MLA", href: "references/04_attention_variants.html" },
-  { title: "RL Explorer", sub: "Interactive Algorithm Reference", href: "references/rl_explorer.html" },
-  { title: "SLT vs SETOL", sub: "Mathematical Formulation", href: "references/slt_vs_setol.html" },
-  { title: "LLM Training Handbook", sub: "Runnable PyTorch Repo (Pre-training -> GRPO)", href: "https://github.com/gafergus/llm-training-handbook" },
-  { title: "Interactive Portfolio", sub: "Live Sandboxes & Pyodide Runner", href: "../portfolio/" },
-];
-
-const SEED = [
-  {id:"transformer-arch",title:"Transformer Architecture",category:"Architecture",tags:["attention","encoder-decoder","self-attention"],content:"The transformer (Vaswani et al., 2017) replaced recurrence with self-attention as the primary sequence modeling mechanism. Every modern LLM descends from this design.\n\n## Core Components\n\n**Self-Attention**: Each token attends to every other token in the sequence (or, in causal/decoder-only models, only to preceding tokens). The attention score between tokens i and j is computed as softmax(Q_i · K_j / √d_k), where Q, K, V are learned linear projections of the input.\n\n**Feed-Forward Network (FFN)**: A position-wise two-layer MLP applied independently to each token after attention. Typically expands dimensionality by 4x then projects back down. Modern variants use SwiGLU activation (Shazeer, 2020) instead of ReLU.\n\n**Residual Connections**: Every sublayer (attention, FFN) adds its output to its input. This creates a direct gradient path from loss to early layers, enabling training of very deep networks.\n\n**Layer Normalization**: Stabilizes training by normalizing activations. Pre-norm (before sublayer) is now standard over post-norm (after sublayer) because it produces more stable gradients at initialization.\n\n## Decoder-Only Dominance\n\nThe field has converged on decoder-only (causal) transformers for generative language modeling. The causal mask prevents tokens from attending to future positions, enabling autoregressive generation. Encoder-decoder models (like T5) persist in some translation and summarization contexts but are no longer the default.\n\n## Key Dimensions\n\n- **d_model**: Hidden dimension (e.g., 4096 for a 7B model)\n- **n_heads**: Number of attention heads\n- **d_k = d_model / n_heads**: Per-head dimension\n- **n_layers**: Depth of the network\n- **d_ff**: FFN intermediate dimension (typically 4 * d_model, or 8/3 * d_model with SwiGLU)",lastEdited:"2026-04-11"},
-  {id:"attention-variants",title:"Attention Variants: MHA, MQA, GQA, MLA",category:"Architecture",tags:["attention","KV-cache","inference","efficiency"],content:"Attention variants trade off representational capacity against inference cost, primarily by reducing the size of the KV cache.\n\n## Multi-Head Attention (MHA)\n\nThe original design. Each head has independent Q, K, V projections. KV cache size = 2 × n_layers × n_heads × d_k × seq_len × batch_size. This is the memory bottleneck at inference time.\n\n## Multi-Query Attention (MQA)\n\nShazeer (2019). All heads share a single K and V projection. Each head still has its own Q. KV cache shrinks by factor of n_heads. Inference throughput improves dramatically. Quality degrades slightly for some tasks.\n\n## Grouped-Query Attention (GQA)\n\nAnil et al. (2023). Compromise: group heads into g groups, each group sharing K and V. When g=1 it is MQA; when g=n_heads it is MHA. Llama 2 70B uses GQA with g=8. Near-MHA quality with most of MQA's inference benefit.\n\n## Multi-head Latent Attention (MLA)\n\nDeepSeek-V2 (2024). Compresses KV into a low-rank latent space. Instead of caching full K, V tensors, caches a compressed latent vector per token and reconstructs K, V on the fly. Achieves smaller KV cache than MQA while matching or exceeding MHA quality.\n\n## Decision Rules\n\n- **Training-dominated regime** (research, small batch): MHA. You want maximum capacity.\n- **Serving-dominated regime** (production, large batch): GQA or MLA. KV cache is your binding constraint.\n- **Extreme throughput** (massive batch, latency-tolerant): MQA. Accept the quality tradeoff.",lastEdited:"2026-04-11"},
-  {id:"positional-encoding",title:"Positional Encoding: RoPE, ALiBi, NoPE",category:"Architecture",tags:["position","RoPE","ALiBi","context-length"],content:"Transformers have no inherent notion of token order. Positional encoding injects sequence position information.\n\n## Rotary Position Embeddings (RoPE)\n\nSu et al. (2021). Encodes position by rotating Q and K vectors in 2D subspaces by angles proportional to position. The dot product between rotated Q_i and K_j depends only on relative position (i-j). Dominates current practice (Llama, Mistral, Qwen).\n\n**Strengths**: Clean relative-position inductive bias. Extrapolates to longer sequences with techniques like NTK-aware scaling, YaRN, or dynamic NTK.\n\n**Weakness**: Extrapolation is not free; requires fine-tuning or interpolation tricks beyond the training context length.\n\n## ALiBi (Attention with Linear Biases)\n\nPress et al. (2022). Adds a static linear penalty to attention logits: bias = -m * |i - j|, where m is a per-head slope. No learned positional parameters. The model learns to attend despite the bias.\n\n**Strengths**: Zero-shot length extrapolation. No additional parameters.\n\n**Weakness**: The hard linear decay can damage long-range retrieval tasks.\n\n## NoPE (No Positional Encoding)\n\nKazemnejad et al. (2023). Some models function without explicit positional encoding, relying on causal masking and learned content-based position signals. The causal mask itself provides a weak positional signal.\n\n**Status**: More of a research curiosity. Not used in production-scale models.",lastEdited:"2026-04-11"},
-  {id:"lora-qlora",title:"LoRA and QLoRA: Parameter-Efficient Fine-Tuning",category:"Fine-Tuning",tags:["LoRA","QLoRA","PEFT","fine-tuning","quantization"],content:"Full fine-tuning updates all model parameters. For large models this is prohibitively expensive. LoRA and QLoRA make fine-tuning accessible.\n\n## LoRA (Low-Rank Adaptation)\n\nHu et al. (2021). Instead of updating a weight matrix W directly, freeze W and learn a low-rank decomposition: W' = W + BA, where B is d×r and A is r×d, with r << d. Only BA is trained.\n\n**Key parameters**:\n- **r (rank)**: Typical values 8-64. Higher rank = more capacity but more parameters.\n- **alpha**: Scaling factor. The update is scaled by alpha/r. Common to set alpha = 2*r.\n- **Target modules**: Usually applied to attention projections (Q, K, V, O). Can also target FFN layers.\n\n**Trainable parameters**: For rank r applied to k matrices of dimension d: 2 × k × d × r. For a 7B model with r=16 on Q,V projections: roughly 10M parameters (0.1% of total).\n\n## QLoRA\n\nDettmers et al. (2023). Combines LoRA with 4-bit quantization of the frozen base model. The base weights are stored in NF4 (4-bit NormalFloat) format. LoRA adapters remain in fp16/bf16. Backpropagation goes through the quantized weights via double quantization.\n\n**Result**: Fine-tune a 65B model on a single 48GB GPU. Quality is within a few percent of full fp16 LoRA.\n\n## Practical Notes\n\n- Merge adapters into base weights for inference (no overhead at serving time)\n- Multiple LoRA adapters can be hot-swapped on a single base model\n- Dataset quality matters far more than rank once r >= 8\n- Instruction tuning via LoRA is now the standard path for domain adaptation",lastEdited:"2026-04-11"},
-  {id:"rl-fundamentals",title:"Reinforcement Learning Fundamentals",category:"RL",tags:["MDP","Q-learning","policy-gradient","bellman"],content:"RL formalizes sequential decision-making under uncertainty. The agent interacts with an environment, receives rewards, and learns a policy that maximizes cumulative reward.\n\n## Markov Decision Process (MDP)\n\nThe formal framework: (S, A, P, R, γ)\n- **S**: State space\n- **A**: Action space\n- **P(s'|s,a)**: Transition dynamics\n- **R(s,a)**: Reward function\n- **γ**: Discount factor (0 < γ ≤ 1)\n\nThe Markov property: the future depends only on the current state, not the history.\n\n## Value Functions\n\n- **V^π(s)**: Expected cumulative reward from state s under policy π\n- **Q^π(s,a)**: Expected cumulative reward from state s, taking action a, then following π\n- **Bellman equation**: V^π(s) = Σ_a π(a|s) [R(s,a) + γ Σ_s' P(s'|s,a) V^π(s')]\n\n## Core Algorithms\n\n**Value-based**: Learn Q(s,a), derive policy as argmax_a Q(s,a). Q-learning, DQN.\n\n**Policy-based**: Directly parameterize and optimize π(a|s;θ). REINFORCE, PPO.\n\n**Actor-Critic**: Combine both. Actor learns policy, critic learns value function. A2C, SAC, PPO.\n\n## Key Concepts\n\n- **Exploration vs. exploitation**: ε-greedy, UCB, entropy regularization\n- **On-policy vs. off-policy**: Can the algorithm learn from data generated by a different policy?\n- **Model-free vs. model-based**: Does the agent learn a model of the environment dynamics?\n- **Credit assignment**: Which actions caused which rewards? Temporal difference learning addresses this.",lastEdited:"2026-04-11"},
-  {id:"retrieval-rag",title:"Retrieval-Augmented Generation (RAG)",category:"Systems",tags:["RAG","retrieval","BM25","dense-retrieval","reranking"],content:"RAG grounds LLM generation in retrieved evidence, reducing hallucination and enabling knowledge updates without retraining.\n\n## Pipeline\n\n1. **Query encoding**: Convert user query to a retrieval representation (sparse tokens or dense vector)\n2. **Retrieval**: Find top-k relevant chunks from a corpus\n3. **Reranking** (optional): Score retrieved chunks with a cross-encoder for better precision\n4. **Generation**: Feed retrieved context + query to the LLM\n\n## Retrieval Methods\n\n**BM25**: Sparse, term-frequency-based. Fast. Strong baseline. Excels at exact keyword matching. Fails on semantic similarity.\n\n**Dense retrieval**: Encode queries and documents into a shared vector space (e.g., via a bi-encoder like E5, BGE, or Cohere Embed). Similarity via cosine or dot product. Captures semantic meaning. Requires vector index (HNSW, IVF).\n\n**Hybrid**: Combine BM25 and dense scores via reciprocal rank fusion (RRF) or learned combination. Usually outperforms either alone.\n\n**Reranking**: Cross-encoders (e.g., Cohere Rerank, BGE Reranker) jointly encode query+document for much higher accuracy, but are too slow for first-stage retrieval. Used on top-k results from the retriever.\n\n## Chunking Strategy\n\nHow you split documents matters more than most people think:\n- Fixed-size chunks (512 tokens) with overlap (50-100 tokens)\n- Semantic chunking (split at paragraph or section boundaries)\n- Hierarchical chunking (store summaries + full chunks)\n- Small chunks for retrieval, large chunks for generation (parent-child)\n\n## Failure Modes\n\n- Retriever returns irrelevant results (bad embeddings or bad chunking)\n- Retrieved context contradicts itself\n- LLM ignores retrieved context in favor of parametric knowledge\n- Context window overflow with too many retrieved chunks",lastEdited:"2026-04-11"},
-  {id:"pretraining",title:"Domain-Specific Pretraining",category:"Training",tags:["pretraining","continued-pretraining","domain-adaptation"],content:"Two paths to a domain-specialized LLM: build from scratch (de novo) or adapt an existing model (continued pretraining).\n\n## De Novo Pretraining\n\nTrain from random initialization on domain-specific corpus. Examples: BioMedLM (biomedical), BloombergGPT (finance).\n\n**When it makes sense**: Massive domain corpus available (>100B tokens). Domain vocabulary diverges significantly from general English. Regulatory or IP constraints prohibit using a general-purpose base.\n\n**Cost**: Enormous. BloombergGPT required 1.3M GPU-hours. Only viable for well-funded organizations with genuine domain-scale data.\n\n## Continued Pretraining\n\nTake a pretrained general model. Continue training on domain corpus. Much cheaper. Often sufficient.\n\n**Key decisions**:\n- **Learning rate**: Lower than original pretraining (1/10 to 1/5). Too high causes catastrophic forgetting.\n- **Corpus mixing**: Blend domain data with general data (e.g., 80/20) to preserve general capabilities.\n- **Tokenizer**: Keep the original tokenizer unless domain vocabulary is radically different. Tokenizer mismatch causes representational dilution.\n\n## Decision Framework\n\nChoose continued pretraining unless ALL of:\n1. You have >100B domain-specific tokens\n2. Domain vocabulary is fundamentally alien to the base model\n3. You can afford the compute\n4. Regulatory constraints require it\n\nIn practice, continued pretraining + LoRA fine-tuning handles 95% of domain adaptation needs.",lastEdited:"2026-04-11"},
-  {id:"llm-systems",title:"LLM Systems Design Patterns",category:"Systems",tags:["systems","scaling","serving","infrastructure"],content:"Building production LLM systems requires distributed systems thinking applied to a new substrate.\n\n## Serving Architecture\n\n**Batching**: Continuous batching (Orca) over static batching. New requests join the batch as old ones complete. Throughput improvement of 2-10x.\n\n**KV Cache Management**: The dominant memory consumer at inference. PagedAttention (vLLM) treats KV cache like virtual memory pages, eliminating fragmentation. Enables higher batch sizes.\n\n**Speculative Decoding**: Use a small draft model to generate candidate tokens, then verify with the large model in parallel. Reduces latency without changing output distribution.\n\n## Scaling Patterns\n\n**Model parallelism**: Split model across GPUs. Tensor parallelism (split layers across devices) for latency. Pipeline parallelism (split layers across stages) for throughput.\n\n**Data parallelism**: Replicate the model, split data. Standard for training. For inference, route requests to replicas.\n\n## Failure Modes\n\n- **Tail latency**: Long sequences or complex generations blow out p99 latency. Mitigation: token budgets, early stopping.\n- **Cascading failures**: When one model in a chain fails, the whole pipeline degrades. Mitigation: fallbacks, circuit breakers.\n- **Cache stampede**: Cold start after deployment causes simultaneous cache misses. Mitigation: warm-up inference, progressive rollout.\n\n## Evaluation in Production\n\n- Log-based evaluation (sample and score generations)\n- A/B testing with human preference\n- Guardrail models for safety/quality filtering\n- Drift detection on input distributions",lastEdited:"2026-04-11"},
-  {id:"llm-lifecycle-unified",title:"LLM Training Lifecycle: Forward vs. Reverse KL",category:"Training",tags:["lifecycle","KL-divergence","pretraining","post-training","MPS","CUDA"],content:"Modern LLMs emerge from a multi-stage distributional transformation: Pre-training -> SFT -> RLHF (PPO) -> LoRA/DPO -> Knowledge Distillation -> RL Fine-Tuning (RFT/RLOO) -> GRPO. Every stage optimizes a distinct information-theoretic functional of the autoregressive policy `pi_theta(y | x)`.\n\n## Forward KL (Mode-Covering)\n\nMinimizing `D_KL(p_data || pi_theta)` is equivalent to Maximum Likelihood Estimation (Pre-training, SFT, Forward-KL Distillation). Because `log pi_theta(x) -> -inf` whenever `pi_theta(x) -> 0` on support of `p_data`, the model must cover all modes of the data distribution—even at the cost of spreading probability mass thinly across uncertain continuations.\n\n## Reverse KL (Mode-Seeking)\n\nMinimizing `D_KL(pi_theta || p_target)` is mathematically equivalent to KL-regularized Reinforcement Learning when `p_target(y | x) proportional to pi_ref(y | x) * exp(r(x, y) / beta)`. Reverse KL lets `pi_theta` concentrate probability mass sharply on high-reward modes, which is why RLHF, RLOO, Reverse-KL Distillation (MiniLLM), and GRPO produce decisive, high-precision outputs.\n\n## Seven-Stage Overview\n\n- **1. Pre-training**: Unconditional causal MLE over packed token blocks\n- **2. SFT**: Conditional MLE with assistant-only `-100` loss masking\n- **3. RLHF (PPO)**: Bradley-Terry reward model + online PPO-Clip with GAE\n- **4. LoRA & DPO**: Low-rank subspace adaptation + closed-form preference NLL\n- **5. Knowledge Distillation**: Forward KL, Reverse KL (MiniLLM), JSD, and SeqKD\n- **6. RL Fine-Tuning**: Verifiable rewards (RLVR), Rejection Sampling (STaR), and RLOO\n- **7. GRPO**: Critic-free group-normalized advantages + Schulman k3 KL estimator\n\n## Hardware Portability Notes\n\n- **Apple Silicon (Metal MPS)**: Compute RoPE with real-valued `rotate_half` (avoiding complex-tensor fallbacks), disable `pin_memory`, and default to `float32` for stable RL log-ratios.\n- **NVIDIA CUDA**: Default to `bfloat16` autocast on Ampere+ GPUs (or `float16` + `GradScaler` on older GPUs).\n- **Reference Code**: `github.com/gafergus/llm-training-handbook`",lastEdited:"2026-12-23"},
-  {id:"modern-pretraining-mechanics",title:"Pre-training Mechanics: RMSNorm, SwiGLU, Chinchilla & AdamW",category:"Training",tags:["pretraining","RMSNorm","SwiGLU","Chinchilla","AdamW","cosine-lr"],content:"Autoregressive pre-training minimizes next-token cross-entropy `L_PT(theta) = -E[(1/T) sum_t log p_theta(x_t | x_<t)]`, with perplexity `PPL = exp(L_PT)`. Documents are concatenated with `<|endoftext|>` and packed into fixed-length blocks for 100% token utilization.\n\n## Modern Decoder-Only Refinements\n\n- **Pre-Norm + RMSNorm** (Zhang & Sennrich, 2019): Drops mean-centering (`x * gamma / sqrt(mean(x^2) + eps)`), saving ~10-15% memory bandwidth while preserving a clean residual gradient highway.\n- **Real-Valued RoPE** (Su et al., 2021): Rotates 2D subspaces of Q and K so attention dot products depend strictly on relative distance `(n - m)`.\n- **Grouped-Query Attention (GQA)** (Ainslie et al., 2023): Shares `H_kv < H` KV heads across query groups to slash inference KV-cache bandwidth.\n- **SwiGLU FFN** (Shazeer, 2020): `W_down(SiLU(W_gate x) * W_up x)` with intermediate width `d_ff ~ (8/3) * d_model`.\n\n## Chinchilla Scaling & Inference-Optimal Over-Training\n\nHoffmann et al. (2022) showed compute-optimal training under budget `C ~ 6ND` scales tokens as `D* ~ 20N` (~20 tokens per parameter). Modern inference-constrained models intentionally over-train far past `20N` (e.g., 1,000+ tokens/param) to pack frontier capability into smaller serving footprints.\n\n## Optimization Recipe\n\n- **Decoupled AdamW** (`beta1=0.9, beta2=0.95, wd=0.1`): Apply weight decay ONLY to 2D+ weight matrices—never to 1D RMSNorm weights or biases.\n- **Linear Warmup + Cosine Decay**: Warm up over 5-15% of steps to stabilize early Adam variance, then anneal to `0.1 * lr_max`.\n- **Residual Init Scaling**: Scale output projections (`o_proj`, `down_proj`) by `1 / sqrt(2 * n_layers)` to keep residual stream variance O(1).\n- **Global Gradient Clipping**: Clip global L2 norm at `1.0` to absorb loss spikes.",lastEdited:"2026-12-23"},
-  {id:"supervised-fine-tuning",title:"Supervised Fine-Tuning (SFT) & Assistant-Only Masking",category:"Fine-Tuning",tags:["SFT","instruction-tuning","loss-masking","LIMA","exposure-bias"],content:"A pre-trained base model completes documents unconditionally. Supervised Fine-Tuning (SFT) adapts `theta_0 -> theta_SFT` on curated `(prompt, response)` demonstrations so the model behaves as an instruction-following assistant.\n\n## Assistant-Only Loss Masking\n\nEach example is formatted with a deterministic chat template. Prompt tokens are masked with `ignore_index = -100` so cross-entropy gradients flow ONLY through assistant response tokens (including EOS): `L_SFT(theta) = -E[(1/|y|) sum_t log pi_theta(y_t | x, y_<t)]`.\n\n- **Why mask prompts?**: Prevents wasting capacity memorizing user prompt phrasing, avoids generating spurious follow-up user turns, and keeps gradient magnitude balanced across varying prompt lengths.\n\n## Superficial Alignment Hypothesis (LIMA)\n\nZhou et al. (2023) showed ~1,000 high-quality, diverse demonstrations can rival massive noisy datasets: almost all factual knowledge is learned in pre-training, while SFT activates the desired conversational sub-distribution and formatting protocol.\n\n## Key Failure Modes\n\n- **Catastrophic Forgetting**: High learning rates or too many epochs erode base knowledge. Use `lr_SFT ~ 0.1-0.3 * lr_PT` and low weight decay (`0.01`).\n- **Hallucination Amplification**: Training SFT on facts absent from pre-training teaches the model to emit confident unsupported claims.\n- **Exposure Bias**: Teacher forcing always conditions on ground-truth prefix `y*_<t>`, never on the model's own sampled errors—motivating online RL (PPO, RLOO, GRPO).",lastEdited:"2026-12-23"},
-  {id:"rlhf-reward-modeling-ppo",title:"RLHF: Bradley-Terry Reward Modeling & PPO-Clip + GAE",category:"RL",tags:["RLHF","Bradley-Terry","PPO","GAE","reward-hacking","KL-penalty"],content:"RLHF (Christiano et al., 2017; Ouyang et al., 2022) overcomes SFT's token-level imitation ceiling by learning from pairwise human preferences and optimizing sequence-level outcomes online.\n\n## Stage A: Bradley-Terry Reward Model\n\nHuman annotators compare completions `(y_w, y_l)` for prompt `x`. Under the Bradley-Terry model, `P(y_w > y_l | x) = sigmoid(r_phi(x, y_w) - r_phi(x, y_l))`. The reward model `r_phi` (initialized from the SFT backbone with a scalar head over the final non-padding token) minimizes `L_RM(phi) = -E[log sigmoid(r_phi(x, y_w) - r_phi(x, y_l) - margin)]`.\n\n## Stage B: KL-Regularized PPO-Clip\n\nMaximize `J(theta) = E[r_phi(x, y)] - beta * D_KL(pi_theta || pi_ref)` where `pi_ref` is the frozen SFT policy.\n\n- **Token-Level MDP**: State `s_t = (x, y_<t)`, action `a_t = y_t`, shaped token reward `R_t = -beta * (log pi_theta - log pi_ref) + 1[t=T] * r_phi(x, y)`.\n- **Generalized Advantage Estimation (GAE)**: A learned Critic `V_psi(s_t)` computes TD residuals `delta_t = R_t + gamma * V(s_{t+1}) - V(s_t)` and exponentially weighted advantages `A_t = sum_l (gamma * lambda)^l delta_{t+l}`.\n- **PPO-Clip Surrogate**: Clips importance ratio `rho_t = pi_theta / pi_old` to `[1 - eps, 1 + eps]`, combined with value loss and entropy bonus.\n\n## Reward Hacking & Goodhart's Law\n\nBecause `r_phi` is an imperfect proxy, unconstrained optimization (`beta -> 0`) increases proxy reward while true gold quality collapses (Gao et al., 2023). Mitigate with KL regularization, reward ensembles, or verifiable rewards (RLVR).",lastEdited:"2026-12-23"},
-  {id:"dpo-and-peft-variants",title:"Direct Preference Optimization (DPO), LoRA Merging & DoRA",category:"Fine-Tuning",tags:["DPO","LoRA","DoRA","PEFT","preferences","implicit-reward"],content:"Modern post-training pairs parameter-efficient adapters (LoRA/QLoRA/DoRA) with closed-form preference optimization (DPO) to eliminate the 4-model memory footprint of PPO-RLHF.\n\n## Direct Preference Optimization (DPO)\n\nRafailov et al. (2023) observed that the KL-regularized RLHF objective has a unique closed-form optimum: `pi*(y | x) = (1 / Z(x)) * pi_ref(y | x) * exp(r(x, y) / beta)`. Solving for `r(x, y)` and substituting into the Bradley-Terry model causes the intractable partition function `Z(x)` to cancel out exactly.\n\n- **DPO Loss**: `L_DPO(theta) = -E[log sigmoid(beta * log(pi_theta(y_w|x)/pi_ref(y_w|x)) - beta * log(pi_theta(y_l|x)/pi_ref(y_l|x)))]`.\n- **Implicit Reward**: `r_hat(x, y) = beta * log(pi_theta(y|x) / pi_ref(y|x))`. Gradients dynamically up-weight pairs where the implicit reward currently misranks `y_w` and `y_l`.\n- **Trade-offs**: Simple supervised-style training with no Critic or Reward Model, but strictly off-policy and prone to likelihood displacement if over-trained.\n\n## LoRA Weight Merging & DoRA\n\n- **Zero-Init & Lossless Merge**: Initializing `A ~ Kaiming` and `B = 0` ensures `Delta W = (alpha/r) BA = 0` at step 0. After training, folding `W_merged = W_0 + (alpha/r) BA` gives zero serving latency overhead.\n- **DoRA** (Liu et al., 2024): Decomposes weights into magnitude vector `m` and unit directional matrix `(W_0 + BA) / ||W_0 + BA||_c`, closely matching full fine-tuning dynamics.",lastEdited:"2026-12-23"},
-  {id:"knowledge-distillation-llms",title:"Knowledge Distillation: Forward KL, Reverse KL (MiniLLM) & SeqKD",category:"Training",tags:["distillation","Forward-KL","Reverse-KL","MiniLLM","JSD","SeqKD"],content:"Knowledge Distillation (Hinton et al., 2015) compresses a large Teacher `pi_T` into a compact Student `pi_S` by transferring softened probability distributions ('dark knowledge') rather than one-hot labels alone.\n\n## Temperature-Scaled Logit Objective\n\nDivide teacher and student logits by temperature `tau > 1` and minimize `L_KD = alpha * L_CE(y, z_S) + (1 - alpha) * tau^2 * D(p_T^(tau), p_S^(tau))`. Multiplying by `tau^2` restores gradient magnitude scaling after softening logits.\n\n## Choosing the Divergence D\n\n- **Forward KL** `D_KL(p_T || p_S)` (Mode-Covering): Forces a small student to cover every mode of a complex teacher, often causing over-smoothed or hallucinated continuations.\n- **Reverse KL / MiniLLM** `D_KL(p_S || p_T)` (Gu et al., 2024, Mode-Seeking): Heavily penalizes the student whenever `p_S(v) > 0` and `p_T(v) ~ 0`, letting a small student focus its limited capacity on the teacher's primary high-precision modes.\n- **Generalized JSD** (Agarwal et al., 2024, GKD): Smooth, bounded interpolation between Forward KL (`beta -> 0`) and Reverse KL (`beta -> 1`).\n\n## Sequence-Level KD (SeqKD) & Reasoning Distillation\n\nWhen teacher logits are unavailable (or tokenizers differ), sample verified rollouts `y_hat ~ pi_T(. | x)` from the teacher and SFT the student on `(x, y_hat)` (Kim & Rush, 2016). This exact paradigm powers distilled reasoning models (e.g., DeepSeek-R1 distilled Qwen/Llama checkpoints).",lastEdited:"2026-12-23"},
-  {id:"rl-finetuning-rft-rloo",title:"RL Fine-Tuning (RLVR): Rejection Sampling (RFT/STaR) & RLOO",category:"RL",tags:["RLVR","RFT","STaR","REINFORCE","RLOO","verifiable-rewards"],content:"In domains with deterministic verifiers—math (GSM8K/MATH), unit-tested code, formal proofs—Reinforcement Learning with Verifiable Rewards (RLVR) replaces hackable neural reward models with exact programmatic oracles `R(x, y) in [0, 1]`.\n\n## Rejection Sampling Fine-Tuning (RFT / STaR)\n\nZelikman et al. (2022); Yuan et al. (2023). Sample `K` reasoning trajectories per prompt, filter out incorrect traces (`R < threshold`), and run standard SFT on verified positive trajectories. When all `K` rollouts fail, STaR uses ground-truth rationalization to bootstrap valid chains of thought.\n\n- **Limitation**: RFT is an EM / positive-only method—it never explicitly pushes down the probability of incorrect traces.\n\n## REINFORCE Leave-One-Out (RLOO)\n\nKool et al. (2019); Ahmadian et al. (2024). Because LLM generation is a terminal-reward bandit starting from a strong SFT policy, a heavy learned Critic network is often unnecessary. Sample `K >= 2` independent completions `{y_1, ..., y_K} ~ pi_theta(. | x)` and compute an exact, unbiased baseline for each sample `i` from the other `K - 1` samples:\n\n- **Leave-One-Out Baseline**: `b_i = (1 / (K - 1)) * sum_{j != i} R(x, y_j)`\n- **Advantage**: `A_i = R(x, y_i) - b_i` (provably unbiased because `b_i` is independent of `y_i`, zero Critic parameters, zero-sum within each group).\n- **Loss**: `L_RLOO = -(1/K) sum_i sg(A_i) * avg_logp(y_i | x) + beta * D_KL(pi_theta || pi_ref)`.",lastEdited:"2026-12-23"},
-  {id:"grpo-group-relative-policy-opt",title:"GRPO: Group Relative Policy Optimization & Schulman k3 KL",category:"RL",tags:["GRPO","DeepSeekMath","DeepSeek-R1","Schulman-k3","critic-free"],content:"Introduced in DeepSeekMath (Shao et al., 2024) and scaled to reasoning models in DeepSeek-R1 (2025), Group Relative Policy Optimization (GRPO) combines PPO's multi-epoch clipped trust region with critic-free group advantage estimation—cutting memory nearly in half.\n\n## Critic-Free Group-Relative Advantages\n\nFor each prompt `q`, sample a group of `G` completions `{o_1, ..., o_G} ~ pi_old(. | q)`, score scalar rewards `{r_1, ..., r_G}`, and z-score normalize within the group:\n\n- `A_hat_i = (r_i - mean(r)) / (std(r) + eps)`\n- Completions above the group mean get positive advantage; below-mean completions get negative advantage; uniform groups yield `A_hat = 0` automatically.\n\n## Clipped Surrogate + Schulman k3 KL Estimator\n\nGRPO places KL regularization directly in the loss (rather than shaping token rewards) using Schulman's (2020) `k3` estimator, where `r = pi_ref / pi_theta = exp(log pi_ref - log pi_theta)`:\n\n- `D_KL^{k3}(pi_theta || pi_ref) = r - log(r) - 1`\n- **Why k3?**: Guaranteed non-negative (`e^u - u - 1 >= 0` for all `u`), provably unbiased in expectation, and dramatically lower variance than naive `log pi_theta - log pi_ref`.\n\n## Algorithm Comparison & Variants\n\n- **PPO-RLHF**: Online + Learned Critic (`2x` memory) + multi-epoch clip + KL in reward.\n- **DPO**: Offline pairs + No Critic + implicit KL in loss.\n- **RLOO**: Online + No Critic (leave-one-out mean) + single-step policy gradient.\n- **GRPO**: Online + No Critic (group z-score) + multi-epoch clip + Schulman `k3` KL in loss.\n- **Dr. GRPO / DAPO (2025)**: Removing `1/|o_i|` length division or `std(r)` normalization prevents subtle response-length and question-difficulty bias.",lastEdited:"2026-12-23"},
-];
-
-let articles, selected = null, filter = "All", editing = null, confirmDel = null;
-
-function load() {
-  try {
-    const s = localStorage.getItem(STORAGE_KEY);
-    articles = s ? JSON.parse(s) : [...SEED];
-  } catch { articles = [...SEED]; }
-  if (!articles.length) {
-    articles = [...SEED];
-  } else {
-    // Non-destructively merge any newly added SEED articles for returning visitors
-    const existingIds = new Set(articles.map(a => a.id));
-    for (const seedArt of SEED) {
-      if (!existingIds.has(seedArt.id)) articles.push(seedArt);
+    function load() {
+      try {
+        var s = localStorage.getItem(STORAGE_KEY);
+        articles = s ? JSON.parse(s) : SEED.slice();
+      } catch (e) { articles = SEED.slice(); }
+      if (!articles.length) {
+        articles = SEED.slice();
+      } else {
+        // Non-destructively merge new SEED articles & refresh mbaContent on seed entries
+        var byId = {};
+        articles.forEach(function (a) { byId[a.id] = a; });
+        SEED.forEach(function (seedArt) {
+          if (!byId[seedArt.id]) {
+            articles.unshift(seedArt);
+          } else if (!byId[seedArt.id].mbaContent && seedArt.mbaContent) {
+            byId[seedArt.id].mbaContent = seedArt.mbaContent;
+          }
+        });
+      }
+      save();
     }
-  }
-  save();
-}
-function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(articles)); } catch {} }
+    function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(articles)); } catch (e) {} }
 
-function render() {
-  const q = document.getElementById("search").value.toLowerCase();
-  const list = articles.filter(a => {
-    if (filter !== "All" && a.category !== filter) return false;
-    if (!q) return true;
-    return a.title.toLowerCase().includes(q) || (a.tags||[]).some(t=>t.toLowerCase().includes(q)) || (a.content||"").toLowerCase().includes(q);
-  });
+    function toggleMBA() {
+      mbaMode = !mbaMode;
+      var btn = document.getElementById("mba-btn");
+      btn.classList.toggle("active", mbaMode);
+      btn.textContent = mbaMode ? "MBA / Business View: ON" : "MBA / Business View: OFF";
+      render();
+    }
 
-  document.getElementById("count").textContent = articles.length + " articles";
+    function render() {
+      var q = (document.getElementById("search").value || "").toLowerCase();
+      var list = articles.filter(function (a) {
+        if (filter !== "All" && a.category !== filter) return false;
+        if (!q) return true;
+        return a.title.toLowerCase().indexOf(q) !== -1 ||
+          (a.tags || []).some(function (t) { return t.toLowerCase().indexOf(q) !== -1; }) ||
+          (a.content || "").toLowerCase().indexOf(q) !== -1 ||
+          (a.mbaContent || "").toLowerCase().indexOf(q) !== -1;
+      });
 
-  // Filters
-  document.getElementById("filters").innerHTML = CATEGORIES.filter(c=>c!=="Custom").map(c =>
-    `<button class="filter-btn${filter===c?" active":""}" onclick="setFilter('${c}')">${c}</button>`
-  ).join("");
+      document.getElementById("count").textContent = articles.length + " articles";
 
-  // List
-  document.getElementById("list").innerHTML = list.map(a =>
-    `<div class="article-item${selected===a.id?" active":""}" onclick="select('${a.id}')">
-      ${esc(a.title)}<div class="cat">${esc(a.category)}</div>
-    </div>`
-  ).join("") || '<div style="padding:16px;color:#2a2a40;font-size:11px;text-align:center">No articles match.</div>';
+      document.getElementById("filters").innerHTML = CATEGORIES.filter(function (c) { return c !== "Custom"; }).map(function (c) {
+        var feat = (c === "Harness Engineering" || c === "RSI") ? " featured" : "";
+        return '<button type="button" class="area-tab' + feat + (filter === c ? ' active' : '') + '" onclick="setFilter(\'' + c + '\')">' + c + '</button>';
+      }).join("");
 
-  // Content
-  const el = document.getElementById("content");
-  if (editing === "new") {
-    el.innerHTML = editorHTML();
-    return;
-  }
-  if (editing) {
-    const a = articles.find(x=>x.id===editing);
-    if (a) { el.innerHTML = editorHTML(a); return; }
-  }
-  const a = selected ? articles.find(x=>x.id===selected) : null;
-  if (!a) {
-    el.innerHTML = `<div class="empty"><div class="hex">⬡</div><p><strong style="color:#555">AI Learning Wiki</strong><br><br>Select an article or create a new one.<br>Content persists in localStorage.</p>
-      ${refSection()}
-      <a class="gh-link" href="https://github.com/gafergus/pro_website" target="_blank">github.com/gafergus/pro_website</a>
-    </div>`;
-    return;
-  }
-  const col = CAT_COLORS[a.category] || "#6c757d";
-  el.innerHTML = `
-    <div class="meta">
-      <span class="cat-badge" style="background:${col}22;color:${col}">${esc(a.category)}</span>
-      <span class="date">Edited ${esc(a.lastEdited)}</span>
-    </div>
-    <h2>${esc(a.title)}</h2>
-    <div class="tags">${(a.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
-    <div class="body">${renderMd(a.content)}</div>
-    <div class="actions">
-      <button class="btn-edit" onclick="startEdit('${a.id}')">Edit</button>
-      ${confirmDel===a.id
-        ? `<button class="btn-confirm-del" onclick="doDelete('${a.id}')">Confirm Delete</button><button class="btn-cancel" onclick="cancelDel()">Cancel</button>`
-        : `<button class="btn-del" onclick="askDelete('${a.id}')">Delete</button>`}
-    </div>
-    ${refSection()}
-    <a class="gh-link" href="https://github.com/gafergus/pro_website" target="_blank">github.com/gafergus/pro_website</a>
-  `;
-}
+      document.getElementById("list").innerHTML = list.map(function (a) {
+        return '<div class="article-item' + (selected === a.id ? ' active' : '') + '" onclick="select(\'' + a.id + '\')">' +
+          '<div class="atitle">' + esc(a.title) + '</div>' +
+          '<div class="acat">' + esc(a.category) + '</div>' +
+        '</div>';
+      }).join("") || '<div style="padding:18px;color:var(--mj-ink-muted);font-size:13px;text-align:center;">No matching articles.</div>';
 
-function refSection() {
-  return `<div class="ref-section"><h3>Interactive References</h3><div class="ref-grid">${
-    REFERENCES.map(r => `<a class="ref-link" href="${r.href}" target="_blank">${esc(r.title)}<div class="ref-sub">${esc(r.sub)}</div></a>`).join("")
-  }</div></div>`;
-}
+      var el = document.getElementById("content");
+      if (editing === "new") { el.innerHTML = editorHTML(); return; }
+      if (editing) {
+        var ed = articles.filter(function (x) { return x.id === editing; })[0];
+        if (ed) { el.innerHTML = editorHTML(ed); return; }
+      }
+      var a = articles.filter(function (x) { return x.id === selected; })[0] || list[0];
+      if (!a) { el.innerHTML = '<p style="color:var(--mj-ink-muted);">Select an article from the sidebar.</p>'; return; }
+      selected = a.id;
 
-function editorHTML(a) {
-  const cats = CATEGORIES.filter(c=>c!=="All").map(c=>`<option${(a?.category||"Custom")===c?" selected":""}>${c}</option>`).join("");
-  return `<h2 style="margin-bottom:16px">${a?"Edit: "+esc(a.title):"New Article"}</h2>
-  <div class="editor">
-    <input id="ed-title" value="${esc(a?.title||"")}" placeholder="Article title">
-    <div class="row">
-      <select id="ed-cat">${cats}</select>
-      <input id="ed-tags" value="${esc((a?.tags||[]).join(", "))}" placeholder="Tags (comma-separated)">
-    </div>
-    <textarea id="ed-content" placeholder="Markdown: ## headings, **bold**, \`code\`, - lists">${esc(a?.content||"")}</textarea>
-    <div class="editor-actions">
-      <button class="btn-cancel" onclick="cancelEdit()">Cancel</button>
-      <button class="btn-save" onclick="saveArticle('${a?.id||""}')">Save</button>
-    </div>
-  </div>`;
-}
+      var bodyMd = mbaMode
+        ? (a.mbaContent || "## Executive Summary\n\nThis custom note does not yet have a separate MBA translation. Switch back to Technical View or click Edit to add an executive summary.")
+        : a.content;
 
-function renderMd(text) {
-  if (!text) return "";
-  return text.split("\n").map(line => {
-    if (line.startsWith("## ")) return `<h3>${inline(line.slice(3))}</h3>`;
-    if (line.startsWith("- ")) return `<li>${inline(line.slice(2))}</li>`;
-    if (line.trim() === "") return "<br>";
-    return `<p>${inline(line)}</p>`;
-  }).join("")
-    .replace(/(<li>.*?<\/li>)/gs, m => `<ul>${m}</ul>`)
-    .replace(/<\/ul>\s*<ul>/g, "");
-}
+      var banner = mbaMode
+        ? '<div class="mode-banner"><span><strong>MBA / Business View Active:</strong> Plain-English analogies, ROI framing, and executive questions—zero math jargon.</span><button type="button" class="mj-pill-btn" onclick="toggleMBA()">Switch to Technical View</button></div>'
+        : '<div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button type="button" class="mj-pill-btn" onclick="toggleMBA()">Restate in Plain Business / MBA English →</button></div>';
 
-function inline(t) {
-  return esc(t)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/`(.+?)`/g, "<code>$1</code>");
-}
+      el.innerHTML =
+        banner +
+        '<div class="meta-row"><span class="cat-badge">' + esc(a.category) + '</span><span style="font-size:12px;color:var(--mj-ink-muted);">Updated ' + esc(a.lastEdited) + '</span></div>' +
+        '<h1 class="art-title">' + esc(a.title) + '</h1>' +
+        '<div class="tags">' + (a.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join("") + '</div>' +
+        '<div class="body">' + renderMd(bodyMd) + '</div>' +
+        '<div class="actions">' +
+          '<button type="button" class="mj-pill-btn" onclick="startEdit(\'' + a.id + '\')">Edit</button>' +
+          (confirmDel === a.id
+            ? '<button type="button" class="mj-pill-btn primary" onclick="doDelete(\'' + a.id + '\')">Confirm Delete</button><button type="button" class="mj-pill-btn" onclick="cancelDel()">Cancel</button>'
+            : '<button type="button" class="mj-pill-btn" onclick="askDelete(\'' + a.id + '\')">Delete</button>') +
+        '</div>' +
+        '<div class="ref-section"><h4>Interactive References &amp; Repos</h4><div class="ref-grid">' +
+          REFERENCES.map(function (r) {
+            return '<a class="ref-card" href="' + r.href + '" target="_blank" rel="noopener"><strong>' + esc(r.title) + ' ↗</strong><span>' + esc(r.sub) + '</span></a>';
+          }).join("") +
+        '</div></div>';
+    }
 
-function esc(s) { return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function editorHTML(a) {
+      var cats = CATEGORIES.filter(function (c) { return c !== "All"; }).map(function (c) {
+        return '<option' + ((a && a.category || "Custom") === c ? ' selected' : '') + '>' + c + '</option>';
+      }).join("");
+      return '<h1 class="art-title" style="margin-bottom:16px;">' + (a ? 'Edit: ' + esc(a.title) : 'New Wiki Article') + '</h1>' +
+        '<div class="editor">' +
+          '<input id="ed-title" value="' + esc(a ? a.title : '') + '" placeholder="Article title" />' +
+          '<div style="display:flex;gap:10px;"><select id="ed-cat">' + cats + '</select><input id="ed-tags" value="' + esc(a && a.tags ? a.tags.join(", ") : '') + '" placeholder="Tags (comma-separated)" /></div>' +
+          '<label style="font-size:12px;color:var(--mj-ink-muted);">Technical View (Markdown)</label>' +
+          '<textarea id="ed-content">' + esc(a ? a.content : '') + '</textarea>' +
+          '<label style="font-size:12px;color:var(--mj-ink-muted);">MBA / Business View (Optional Markdown)</label>' +
+          '<textarea id="ed-mba" style="min-height:140px;">' + esc(a && a.mbaContent ? a.mbaContent : '') + '</textarea>' +
+          '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+            '<button type="button" class="mj-pill-btn" onclick="cancelEdit()">Cancel</button>' +
+            '<button type="button" class="mj-pill-btn primary" onclick="saveArticle(\'' + (a ? a.id : '') + '\')">Save</button>' +
+          '</div>' +
+        '</div>';
+    }
 
-function select(id) { selected = id; editing = null; confirmDel = null; render(); document.querySelector(".main").scrollTop = 0; }
-function setFilter(f) { filter = f; render(); }
-function startNew() { editing = "new"; selected = null; render(); }
-function startEdit(id) { editing = id; render(); }
-function cancelEdit() { editing = null; render(); }
-function cancelDel() { confirmDel = null; render(); }
-function askDelete(id) { confirmDel = id; render(); }
-function doDelete(id) { articles = articles.filter(a=>a.id!==id); save(); selected = null; confirmDel = null; render(); }
-function resetWiki() { articles = [...SEED]; save(); selected = null; editing = null; render(); }
+    function renderMd(text) {
+      if (!text) return "";
+      var lines = text.split("\n"), out = [], inUl = false;
+      lines.forEach(function (line) {
+        if (line.indexOf("## ") === 0) {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          out.push("<h3>" + inline(line.slice(3)) + "</h3>");
+        } else if (line.indexOf("- ") === 0) {
+          if (!inUl) { out.push("<ul>"); inUl = true; }
+          out.push("<li>" + inline(line.slice(2)) + "</li>");
+        } else if (line.trim() === "") {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+        } else {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          out.push("<p>" + inline(line) + "</p>");
+        }
+      });
+      if (inUl) out.push("</ul>");
+      return out.join("");
+    }
+    function inline(t) {
+      return esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`(.+?)`/g, "<code>$1</code>");
+    }
+    function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
-function saveArticle(existingId) {
-  const title = document.getElementById("ed-title").value.trim();
-  const cat = document.getElementById("ed-cat").value;
-  const tags = document.getElementById("ed-tags").value.split(",").map(t=>t.trim()).filter(Boolean);
-  const content = document.getElementById("ed-content").value.trim();
-  if (!title || !content) return;
-  const id = existingId || title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const article = { id, title, category: cat, tags, content, lastEdited: new Date().toISOString().slice(0,10) };
-  const idx = articles.findIndex(a=>a.id===id);
-  if (idx >= 0) articles[idx] = article; else articles.push(article);
-  save(); selected = id; editing = null; render();
-}
+    function select(id) { selected = id; editing = null; confirmDel = null; render(); window.scrollTo(0, 0); }
+    function setFilter(f) {
+      filter = f;
+      var first = articles.filter(function (a) { return f === "All" || a.category === f; })[0];
+      if (first) selected = first.id;
+      render();
+    }
+    function startNew() { editing = "new"; render(); }
+    function startEdit(id) { editing = id; render(); }
+    function cancelEdit() { editing = null; render(); }
+    function cancelDel() { confirmDel = null; render(); }
+    function askDelete(id) { confirmDel = id; render(); }
+    function doDelete(id) { articles = articles.filter(function (a) { return a.id !== id; }); save(); selected = articles[0] ? articles[0].id : null; confirmDel = null; render(); }
+    function resetWiki() { articles = SEED.slice(); save(); filter = "All"; selected = articles[0].id; editing = null; render(); }
+    function saveArticle(existingId) {
+      var title = document.getElementById("ed-title").value.trim();
+      var cat = document.getElementById("ed-cat").value;
+      var tags = document.getElementById("ed-tags").value.split(",").map(function (t) { return t.trim(); }).filter(Boolean);
+      var content = document.getElementById("ed-content").value.trim();
+      var mbaContent = document.getElementById("ed-mba").value.trim();
+      if (!title || !content) return;
+      var id = existingId || title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      var art = { id: id, title: title, category: cat, tags: tags, content: content, mbaContent: mbaContent, lastEdited: new Date().toISOString().slice(0, 10) };
+      var idx = articles.findIndex(function (a) { return a.id === id; });
+      if (idx >= 0) articles[idx] = art; else articles.unshift(art);
+      save(); selected = id; editing = null; render();
+    }
 
-load();
-render();
-</script>
+    // Global A- / A+ text scaling
+    (function initScale() {
+      var root = document.getElementById("content");
+      var lbl = document.getElementById("global-font-lbl");
+      var scale = Number(localStorage.getItem("portfolio_text_scale") || 100);
+      if (isNaN(scale) || scale < 80 || scale > 160) scale = 100;
+      function apply() {
+        root.style.zoom = (scale / 100).toFixed(2);
+        lbl.textContent = scale + "%";
+        try { localStorage.setItem("portfolio_text_scale", String(scale)); } catch (e) {}
+      }
+      document.getElementById("global-font-dec").addEventListener("click", function () { scale = Math.max(80, scale - 10); apply(); });
+      document.getElementById("global-font-inc").addEventListener("click", function () { scale = Math.min(160, scale + 10); apply(); });
+      apply();
+    })();
+
+    load();
+    render();
+  </script>
 </body>
 </html>

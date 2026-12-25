@@ -1,329 +1,507 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Glen Ferguson, Ph.D. | AI Engineer, Product Builder, Scientist</title>
-  <meta name="description" content="Glen Ferguson, Ph.D.: AI engineering leader building verifiable LLM systems and AI products across healthcare, financial services, and SaaS." />
+  <title>Glen Ferguson, Ph.D. — AI Engineering · Product · Leadership</title>
+  <meta name="description" content="Glen Ferguson, Ph.D.: AI engineering leader, product builder, and scientist building verifiable LLM systems, agent harnesses, and enterprise AI platforms." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="theme.css?v=2026-12-25" />
   <style>
-    :root{
-      --bg: #0b0b0b;
-      --panel: #111214;
-      --border: #242628;
-      --muted: #b7bcc2;
-      --text: #ffffff;
-      --brand: #075E54;
-      --accent: #25D366;
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--mj-bg);
+      color: var(--mj-ink);
+      font: 15.5px/1.68 "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-    html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji"}
-    a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
-    .container{max-width:1100px;margin:0 auto;padding:0 20px}
-    .nav{position:sticky;top:0;z-index:10;background:rgba(0,0,0,.5);backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid var(--border)}
-    .nav .row{display:flex;gap:20px;align-items:center;justify-content:space-between;padding:14px 0}
-    .nav a.link{color:#d8dde3;padding:6px 0} .nav a.link:hover{color:var(--accent)}
-    .btn{display:inline-block;padding:10px 14px;border-radius:12px;border:1px solid var(--border);color:#e8ecef;background:transparent}
-    .btn.primary{background:var(--accent);color:#000;border-color:var(--accent)}
-    .btn:hover{filter:brightness(1.05)}
-    .grid{display:grid;gap:24px}
-    .hero{position:relative}
-    .hero .wrap{padding:64px 0;display:grid;gap:32px;grid-template-columns:1.1fr .9fr}
-    .badge{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
-    h1{font-size:44px;line-height:1.1;margin:10px 0 0}
-    p.lead{font-size:20px;color:#d4d8dd;margin:14px 0 0}
-    .chip{display:inline-block;font-size:12px;border:1px solid var(--border);background:#0f1011;border-radius:10px;padding:6px 10px;color:#c7ccd1}
-    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-    .card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px}
-    section{border-top:1px solid var(--border);background:transparent}
-    section.alt{background:#0e0f10}
-    section .section-wrap{padding:48px 0}
-    h2{font-size:26px;margin:0 0 12px}
-    .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-    .jobs .item h3{margin:0;font-size:18px}
-    .jobs .meta{color:#c4c9ce;font-size:14px}
-    .jobs ul{margin:10px 0 0;padding-left:18px}
-    .proj-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-    .skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-    .skills-grid ul{margin:8px 0 0;padding-left:18px;color:#d8dde3}
-    .avatar{aspect-ratio:1/1;border-radius:20px;overflow:hidden;border:1px solid var(--border);background:#0e0f10}
-    .avatar img{width:100%;height:100%;object-fit:cover;display:block}
-    .footer{border-top:1px solid var(--border);color:#aeb4bb;padding:28px 0;font-size:14px}
-    @media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.two,.proj-grid,.skills-grid{grid-template-columns:1fr}}
+    a { color: inherit; text-decoration: none; }
+
+    /* Midjourney-Web Shell: Left Rail + Gallery Main */
+    .mj-shell {
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .mj-rail {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 24px 18px;
+      border-right: 1px solid var(--mj-border);
+      background: var(--mj-surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .rail-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 6px 14px;
+      border-bottom: 1px solid var(--mj-border);
+    }
+    .rail-avatar {
+      width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+      border: 1px solid var(--mj-border-strong);
+    }
+    .rail-brand strong { font-size: 14px; display: block; line-height: 1.2; }
+    .rail-brand span { font-size: 11.5px; color: var(--mj-ink-muted); }
+
+    .rail-nav { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+    .rail-nav a {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 500; color: var(--mj-ink-2);
+      transition: background 0.14s, color 0.14s;
+    }
+    .rail-nav a:hover { background: var(--mj-surface-elev); color: var(--mj-ink); }
+    .rail-nav a.active { background: var(--mj-surface-hover); color: var(--mj-ink); }
+    .rail-section-lbl {
+      font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--mj-ink-muted); padding: 14px 12px 4px; font-weight: 600;
+    }
+    .rail-foot {
+      display: flex; flex-direction: column; gap: 8px;
+      padding-top: 14px; border-top: 1px solid var(--mj-border);
+    }
+
+    /* Main Workspace */
+    .mj-main { min-width: 0; }
+    .mj-topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 14px 36px;
+      background: var(--mj-header-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--mj-border);
+    }
+    .persona-bar {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--mj-surface);
+      border: 1px solid var(--mj-border-strong);
+      border-radius: 999px;
+      padding: 4px;
+    }
+    .persona-btn {
+      border: none; background: transparent; color: var(--mj-ink-2);
+      padding: 7px 16px; border-radius: 999px;
+      font: 600 13px "Inter", sans-serif; cursor: pointer;
+      transition: background 0.16s, color 0.16s;
+    }
+    .persona-btn:hover { color: var(--mj-ink); }
+    .persona-btn.active {
+      background: var(--mj-ink); color: var(--mj-bg);
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .mj-content { max-width: 1040px; margin: 0 auto; padding: 44px 36px 88px; }
+
+    /* Hero */
+    .hero-grid {
+      display: grid; grid-template-columns: minmax(0, 1.3fr) 260px; gap: 36px; align-items: center;
+      padding-bottom: 42px; border-bottom: 1px solid var(--mj-border);
+    }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--mj-accent-2); font-weight: 600; margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(38px, 5vw, 56px); font-weight: 400; line-height: 1.06;
+      margin: 0 0 16px; letter-spacing: -0.015em;
+    }
+    .hero p.lead {
+      font-size: 16.5px; color: var(--mj-ink-2); margin: 0 0 22px; max-width: 640px;
+    }
+    .cta-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .hero-photo {
+      aspect-ratio: 1/1; border-radius: 18px; overflow: hidden;
+      border: 1px solid var(--mj-border-strong); background: var(--mj-surface);
+      box-shadow: var(--mj-shadow);
+    }
+    .hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Highlight Metrics Strip */
+    .metric-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+      margin: 30px 0 44px;
+    }
+    .metric-card {
+      background: var(--mj-surface); border: 1px solid var(--mj-border);
+      border-radius: 14px; padding: 16px 18px;
+    }
+    .metric-card strong { display: block; font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+    .metric-card span { font-size: 12px; color: var(--mj-ink-muted); }
+
+    /* Section Headings & Cards */
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px;
+      margin: 44px 0 18px;
+    }
+    .sec-head h2 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 30px; font-weight: 400; margin: 0;
+    }
+    .sec-head span { font-size: 13px; color: var(--mj-ink-muted); }
+
+    .card-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .card-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .mj-card {
+      background: var(--mj-surface); border: 1px solid var(--mj-border);
+      border-radius: 14px; padding: 20px 22px;
+      transition: border-color 0.16s, transform 0.14s;
+    }
+    .mj-card:hover { border-color: var(--mj-border-strong); }
+    .mj-card h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+    .mj-card p { margin: 0; font-size: 14px; color: var(--mj-ink-2); }
+    .mj-card .meta { font-size: 12.5px; color: var(--mj-ink-muted); margin-bottom: 8px; }
+    .mj-card ul { margin: 10px 0 0; padding-left: 18px; font-size: 13.8px; color: var(--mj-ink-2); }
+    .mj-card li { margin-bottom: 5px; }
+    .tag-chip {
+      display: inline-block; margin-top: 10px;
+      font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--mj-pill-bg); color: var(--mj-ink-muted);
+      border: 1px solid var(--mj-border);
+    }
+
+    .jobs-stack { display: flex; flex-direction: column; gap: 14px; }
+
+    @media (max-width: 960px) {
+      .mj-shell { grid-template-columns: 1fr; }
+      .mj-rail { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--mj-border); }
+      .rail-nav { flex-direction: row; flex-wrap: wrap; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero-photo { max-width: 220px; }
+      .metric-grid { grid-template-columns: repeat(2, 1fr); }
+      .card-grid-2, .card-grid-3 { grid-template-columns: 1fr; }
+      .mj-topbar, .mj-content { padding-left: 20px; padding-right: 20px; }
+    }
   </style>
 </head>
 <body>
-  <header class="nav">
-    <div class="container row">
-      <strong>Glen Ferguson</strong>
-      <nav class="row" style="gap:18px">
-        <a class="link" href="#about">About</a>
-        <a class="link" href="#experience">Experience</a>
-        <a class="link" href="#impact">Impact</a>
-        <a class="link" href="#contact">Contact</a>
-        <a class="link" href="portfolio/">Portfolio</a>
-        <a class="link" href="llm-training/">LLM Training</a>
-        <a class="link" href="ai_wiki/">AI Wiki</a>
-      </nav>
-      <div class="row" style="gap:10px">
-        <a class="btn" href="resume.pdf?v=2026-12-23">Download Résumé</a>
+  <div class="mj-shell">
+    <!-- Midjourney-style Left Rail -->
+    <aside class="mj-rail">
+      <div>
+        <div class="rail-brand">
+          <img class="rail-avatar" src="headshot.jpeg" alt="Glen Ferguson" />
+          <div>
+            <strong>Glen Ferguson, Ph.D.</strong>
+            <span>NYC · AI &amp; Product</span>
+          </div>
+        </div>
+
+        <div class="rail-section-lbl">Explore</div>
+        <nav class="rail-nav">
+          <a href="./" class="active">Overview</a>
+          <a href="portfolio/">Interactive Portfolio <span>7</span></a>
+          <a href="llm-training/">LLM Training Book <span>↗</span></a>
+          <a href="ai_wiki/">AI &amp; Harness Wiki <span>MBA</span></a>
+        </nav>
+
+        <div class="rail-section-lbl">On This Page</div>
+        <nav class="rail-nav">
+          <a href="#featured">Featured Systems</a>
+          <a href="#experience">Experience</a>
+          <a href="#impact">Measured Impact</a>
+          <a href="#contact">Connect</a>
+        </nav>
       </div>
+
+      <div class="rail-foot">
+        <a class="mj-pill-btn" href="https://github.com/gafergus" target="_blank" rel="noopener">GitHub · @gafergus ↗</a>
+        <a class="mj-pill-btn" href="https://www.linkedin.com/in/glenferguson/" target="_blank" rel="noopener">LinkedIn ↗</a>
+      </div>
+    </aside>
+
+    <!-- Main Gallery Workspace -->
+    <div class="mj-main">
+      <header class="mj-topbar">
+        <!-- Three Role Persona Switcher Buttons -->
+        <div class="persona-bar" role="tablist" aria-label="Select Role Focus">
+          <button type="button" class="persona-btn active" data-persona="ai">AI Engineering</button>
+          <button type="button" class="persona-btn" data-persona="product">Product</button>
+          <button type="button" class="persona-btn" data-persona="leadership">Leadership</button>
+        </div>
+
+        <div class="topbar-right">
+          <a class="mj-pill-btn primary" id="top-resume-btn" href="resumes/ai-engineering.pdf?v=2026-12-25" target="_blank" rel="noopener">↓ AI Engineering Résumé</a>
+          <button type="button" class="mj-pill-btn" id="global-font-dec" title="Smaller text">A−</button>
+          <span style="font-size:12px;color:var(--mj-ink-muted);font-family:monospace;" id="global-font-lbl">100%</span>
+          <button type="button" class="mj-pill-btn" id="global-font-inc" title="Larger text">A+</button>
+          <button type="button" class="mj-pill-btn" id="theme-toggle">☀ Light</button>
+        </div>
+      </header>
+
+      <main class="mj-content" id="page-root">
+        <section class="hero">
+          <div class="hero-grid">
+            <div>
+              <div class="kicker" id="p-kicker">AI Engineering · Verifiable LLM Systems · Harness Architecture</div>
+              <h1 id="p-headline">I build verifiable LLM systems and agent harnesses that earn production trust.</h1>
+              <p class="lead" id="p-lead">
+                Ph.D. scientist, U.S. Navy veteran, and Director of AI building high-throughput entity resolution,
+                auditable multi-agent workflows, experimental eval harnesses, and from-scratch post-training pipelines across healthcare, fintech, and SaaS.
+              </p>
+              <div class="cta-row">
+                <a class="mj-pill-btn primary" id="hero-resume-btn" href="resumes/ai-engineering.pdf?v=2026-12-25" target="_blank" rel="noopener">Download AI Engineering Résumé (PDF) ↗</a>
+                <a class="mj-pill-btn" href="portfolio/">Open Interactive Portfolio</a>
+                <a class="mj-pill-btn" href="ai_wiki/">Browse AI &amp; Harness Wiki</a>
+              </div>
+            </div>
+            <div class="hero-photo">
+              <img src="headshot.jpeg" alt="Glen Ferguson, Ph.D." />
+            </div>
+          </div>
+
+          <div class="metric-grid" id="p-metrics"></div>
+        </section>
+
+        <!-- Role-Tailored Highlights -->
+        <section id="featured">
+          <div class="sec-head">
+            <h2 id="p-focus-title">Selected Engineering &amp; Open-Source Systems</h2>
+            <span>Tailored to the active role view above</span>
+          </div>
+          <div class="card-grid-3" id="p-cards"></div>
+        </section>
+
+        <!-- Experience -->
+        <section id="experience">
+          <div class="sec-head">
+            <h2>Experience</h2>
+            <span>Director of AI · CoE Leader · Ph.D. Physical Chemistry</span>
+          </div>
+          <div class="jobs-stack">
+            <article class="mj-card">
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <h3>Director of AI — FirstParty</h3>
+                <span class="meta">2025 – Present · New York, NY</span>
+              </div>
+              <p>Lead AI strategy and platform for a bootstrapped fintech serving hedge funds and major payment providers, driving the transition from consulting services to scalable data products.</p>
+              <ul>
+                <li>Built multi-agent systems automating internal operations from ingestion to client delivery.</li>
+                <li>Designed and owned experimental LLM evals for revenue-generating data valuation—treating the full workflow as the unit of test.</li>
+                <li>Pioneered enterprise and custom agent harnesses and built the daily client entity resolution system in-house rather than outsourcing.</li>
+                <li>Authored 17 Python modules powering the AI backend, cloud infrastructure, and IaC.</li>
+              </ul>
+            </article>
+
+            <article class="mj-card">
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <h3>Strategic AI Advisor &amp; Consultant (Concurrent)</h3>
+                <span class="meta">2023 – Present · Self-employed &amp; Primary Venture Partners</span>
+              </div>
+              <ul>
+                <li>Strategic AI advisor to early-stage startups including Onde (agentic AI implementation) and Capstone Tech (lead ideation &amp; build advisor).</li>
+                <li>Expert &amp; founder advisor within Primary Venture Partners' portfolio (2023–2025).</li>
+              </ul>
+            </article>
+
+            <article class="mj-card">
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <h3>Assoc. Director, Center of Excellence — Syneos Health</h3>
+                <span class="meta">2023 – 2025</span>
+              </div>
+              <p>Scaled the Advanced Analytics CoE 2× (~160% opportunity growth) delivering AI for Fortune 500 pharma/biotech clients including a $60M engagement; led 15+ across direct, matrix, and MLOps functions.</p>
+              <ul>
+                <li>Owned internal/external hiring, CoE revenue forecasting, and executive presentations for $60M enterprise engagement.</li>
+                <li>Built study finish-time risk prediction and agentic LLM workflows targeting 2× operational throughput.</li>
+              </ul>
+            </article>
+
+            <article class="mj-card">
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <h3>Director of AI &amp; Machine Learning — Huckleberry Labs</h3>
+                <span class="meta">2021 – 2023</span>
+              </div>
+              <p>Founded the AI/ML organization from zero at a $10M ARR venture-backed SaaS serving 30K+ customers; owned all build-vs-buy ML infrastructure decisions.</p>
+              <ul>
+                <li>Lifted customer retention 40%+ and scaled flagship product to 400K+ requests/day while saving $72K/yr in cloud spend.</li>
+                <li>Established CI/CD and IaC operational standards adopted across the entire engineering org.</li>
+              </ul>
+            </article>
+
+            <article class="mj-card">
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <h3>Earlier Roles — Principal &amp; Lead Data Scientist · Research</h3>
+                <span class="meta">2010 – 2021</span>
+              </div>
+              <ul>
+                <li><strong>Curate Insights (2021):</strong> Principal Data Scientist — tripled AI service portfolio from 1 to 3 offerings.</li>
+                <li><strong>Unioncrate (2020–2021):</strong> Lead Data Scientist — cut demand-planning runtime from 2 days to 2 hours and reduced prediction errors 5×.</li>
+                <li><strong>Caserta / McKinsey (2019–2020) &amp; Albert Einstein College of Medicine (2018–2019):</strong> Production recommendation systems &amp; clinical NLP tools.</li>
+                <li><strong>Michael J. Fox Foundation (2017–2018):</strong> Assoc. Director managing $5M AI &amp; digital health grant portfolio.</li>
+                <li><strong>NREL (2013–2016) &amp; Argonne National Laboratory (2010–2013):</strong> ARPA-E &amp; DOE materials-discovery research appointments.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- Impact -->
+        <section id="impact">
+          <div class="sec-head">
+            <h2>Measured Business Impact</h2>
+            <span>Outcomes verified in production</span>
+          </div>
+          <div class="card-grid-3">
+            <div class="mj-card">
+              <h3>Verifiable LLM Systems</h3>
+              <p>Experimental evals over full workflows for FirstParty's revenue-generating data valuation product.</p>
+              <span class="tag-chip">Evals &amp; Trust</span>
+            </div>
+            <div class="mj-card">
+              <h3>2× CoE Business Growth</h3>
+              <p>Scaled Syneos Health's CoE 2× with ~160% opportunity growth on Fortune 500 pharma engagements up to $60M.</p>
+              <span class="tag-chip">Org Growth</span>
+            </div>
+            <div class="mj-card">
+              <h3>40%+ Retention Lift</h3>
+              <p>Founded AI from zero at Huckleberry Labs ($10M ARR), scaling to 400K+ daily requests and saving $72K/yr.</p>
+              <span class="tag-chip">Product &amp; Scale</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Contact -->
+        <section id="contact">
+          <div class="sec-head">
+            <h2>Connect</h2>
+            <span>Senior AI Engineering · Product · Executive Leadership · Advisory</span>
+          </div>
+          <div class="card-grid-3">
+            <a class="mj-card" href="mailto:glen@ferguson76.com"><h3>Email ↗</h3><p>glen@ferguson76.com</p></a>
+            <a class="mj-card" href="https://www.linkedin.com/in/glenferguson/" target="_blank" rel="noopener"><h3>LinkedIn ↗</h3><p>linkedin.com/in/glenferguson</p></a>
+            <a class="mj-card" href="https://github.com/gafergus" target="_blank" rel="noopener"><h3>GitHub ↗</h3><p>github.com/gafergus</p></a>
+          </div>
+        </section>
+      </main>
     </div>
-  </header>
+  </div>
 
-  <main>
-    <section class="hero">
-      <div class="container wrap">
-        <div>
-          <span class="badge">AI Engineer • Product Builder • Scientist • NYC</span>
-          <h1>Glen <span style="color:var(--accent)">Ferguson</span>, Ph.D.</h1>
-          <p class="lead">AI engineering leader and Ph.D. scientist building and scaling AI products across healthcare, financial services, and SaaS. I make LLM systems verifiable, using evals designed as experiments, so AI output earns trust.</p>
-          <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
-            <a class="btn primary" href="portfolio/">Interactive Portfolio</a>
-            <a class="btn" href="#contact">Get in touch</a>
-            <a class="btn" href="#impact">View impact</a>
-            <a class="btn" href="https://www.linkedin.com/in/glenferguson/">LinkedIn</a>
-          </div>
-          <div class="chips">
-            <span class="chip">LLM Evaluation</span>
-            <span class="chip">Agentic Systems</span>
-            <span class="chip">AI Product Building</span>
-            <span class="chip">Build-vs-Buy Decisions</span>
-          </div>
-        </div>
-        <div>
-          <div class="avatar"><img src="headshot.jpeg" alt="Glen Ferguson headshot"/></div>
-        </div>
-      </div>
-    </section>
+  <script src="theme.js?v=2026-12-25"></script>
+  <script>
+    (function () {
+      var PERSONAS = {
+        ai: {
+          kicker: "AI Engineering · Verifiable LLM Systems · Agent Harnesses",
+          headline: "I engineer verifiable LLM systems, agent harnesses, and high-throughput ML pipelines.",
+          lead: "Hands-on Director of AI and Ph.D. scientist building deterministic entity resolution, auditable multi-agent systems, experimental eval suites (replay, ablation, pass^k), and from-scratch PyTorch post-training.",
+          resumeUrl: "resumes/ai-engineering.pdf?v=2026-12-25",
+          resumeShort: "↓ AI Engineering Résumé",
+          resumeFull: "Download AI Engineering Résumé (PDF) ↗",
+          focusTitle: "AI Engineering Focus & Open-Source Proof",
+          metrics: [
+            ["17 Modules", "Production AI backend & IaC at FirstParty"],
+            ["400K+ / day", "Production inference scale (Huckleberry)"],
+            ["2d → 2h", "Pipeline runtime cut & 5× fewer errors"],
+            ["7 Repos", "Interactive open-source systems & evals"]
+          ],
+          cards: [
+            { title: "Production Agent Harness v3.0", body: "Single-source-of-truth harness compiler for Antigravity, Claude Code & Codex with task contracts, failure envelopes, and 42-check parity.", tag: "Harness Engineering", href: "portfolio/" },
+            { title: "LLM Training From Scratch", body: "Interactive monograph & runnable PyTorch handbook from Pre-training through SFT, RLHF, LoRA/DPO, Distillation, RLOO, and GRPO.", tag: "PyTorch · MPS/CUDA", href: "llm-training/" },
+            { title: "AI & Harness Engineering Wiki", body: "Deep technical reference on Harness Engineering, Claude vs. Gemini vs. GPT, Recursive Self-Improvement (RSI), and an instant MBA view.", tag: "Knowledge Base", href: "ai_wiki/" }
+          ]
+        },
+        product: {
+          kicker: "AI Product Builder · 0-to-1 Monetization · Build vs. Buy",
+          headline: "I turn frontier AI research into sticky, revenue-generating products customers trust.",
+          lead: "Transitioned a consulting fintech into a scalable data-product business, lifted retention 40%+ at $10M ARR SaaS, and tripled service offerings—always anchoring AI features to measurable customer value and eval gates.",
+          resumeUrl: "resumes/product.pdf?v=2026-12-25",
+          resumeShort: "↓ Product Résumé",
+          resumeFull: "Download Product Résumé (PDF) ↗",
+          focusTitle: "Product Strategy & Commercial Outcomes",
+          metrics: [
+            ["40%+ Lift", "Customer retention gain at $10M ARR"],
+            ["30K+ Users", "Consumer & enterprise AI product scale"],
+            ["1 → 3 Lines", "Tripled AI product portfolio (Curate)"],
+            ["$72K / yr", "In-house cloud & build-vs-buy savings"]
+          ],
+          cards: [
+            { title: "Consulting → Scalable Data Products", body: "Led FirstParty's shift from bespoke consulting to repeatable AI data valuation and daily automated entity resolution.", tag: "0-to-1 Product", href: "portfolio/" },
+            { title: "Executive / MBA AI Wiki Mode", body: "Every technical concept—from GRPO to Agent Harnesses—translated into plain-English ROI, build-vs-buy, and risk language.", tag: "MBA View", href: "ai_wiki/" },
+            { title: "Build-vs-Buy Architecture Triage", body: "Interactive decision framework mapping volume, latency, and ambiguity to Deterministic vs. Offline-Compiled vs. Bounded Agentic.", tag: "Decision Tool", href: "portfolio/" }
+          ]
+        },
+        leadership: {
+          kicker: "Executive AI Leadership · Org Building · Enterprise P&L",
+          headline: "I build high-performing AI organizations and scale enterprise programs up to $60M.",
+          lead: "Founded an AI division from zero, doubled an enterprise Center of Excellence while leading 15+ across direct, matrix, and MLOps teams, and advised venture-backed founders on AI roadmaps, hiring, and governance.",
+          resumeUrl: "resumes/leadership.pdf?v=2026-12-25",
+          resumeShort: "↓ Leadership Résumé",
+          resumeFull: "Download Leadership Résumé (PDF) ↗",
+          focusTitle: "Leadership, Governance & Scale",
+          metrics: [
+            ["$60M Deal", "Enterprise AI engagement leadership"],
+            ["2× CoE Scale", "~160% opportunity growth · 15+ led"],
+            ["0 → 5 Team", "Founded AI/ML org & 2-yr roadmap"],
+            ["$5M Grants", "AI & digital health portfolio (MJFF)"]
+          ],
+          cards: [
+            { title: "Auditable AI Governance & Evals", body: "Pre-registered launch gates (LAUNCH / PILOT / DON'T LAUNCH), hash-chained audit ledgers, and 84-case safety ablations.", tag: "AI Governance", href: "portfolio/" },
+            { title: "Organizational Standards & Hiring", body: "Established company-wide CI/CD, IaC, revenue forecasting, and hiring frameworks across AI engineering and MLOps.", tag: "Org Building", href: "#experience" },
+            { title: "Venture & Startup Advisory", body: "Founder advisor with Primary Venture Partners and strategic AI advisor for agentic product ideation and execution.", tag: "Advisory", href: "#contact" }
+          ]
+        }
+      };
 
-    <section id="about" class="alt">
-      <div class="container section-wrap two">
-        <div>
-          <h2>Profile</h2>
-          <p>Owned AI strategy on enterprise engagements up to $60M, scaled production systems to 30K+ customers at 400K+ daily requests, and grew an enterprise CoE 2x while leading 15+ across direct, matrix, and MLOps functions.</p>
-          <p>Lead AI for a fintech platform serving hedge funds and major payment providers; previously founded the AI organization at a $10M ARR venture-backed SaaS, driving 40%+ retention gains. Translate frontier AI capabilities, including LLMs, agentic systems, LLM harnesses, and platform infrastructure, into measurable revenue and operational outcomes.</p>
-          <p style="color:#cbd1d6"><strong style="color:#e9edf0">Specialization:</strong> LLM evaluation, agentic systems, AI platform architecture<br>
-          <strong style="color:#e9edf0">Background:</strong> Ph.D. Physical Chemistry; U.S. Navy veteran<br>
-          <strong style="color:#e9edf0">Location:</strong> Great Neck, NY (NYC metro)</p>
-        </div>
-        <div class="card">
-          <h3 style="margin:0 0 8px">At a glance</h3>
-          <div class="grid" style="grid-template-columns:1fr 1fr">
-            <div class="card" style="padding:10px">$60M Engagement</div>
-            <div class="card" style="padding:10px">400K+ Requests/Day</div>
-            <div class="card" style="padding:10px">15+ Led at Syneos</div>
-            <div class="card" style="padding:10px">40%+ Retention Lift</div>
-          </div>
-        </div>
-      </div>
-    </section>
+      function applyPersona(key) {
+        var p = PERSONAS[key] || PERSONAS.ai;
+        document.getElementById("p-kicker").textContent = p.kicker;
+        document.getElementById("p-headline").textContent = p.headline;
+        document.getElementById("p-lead").textContent = p.lead;
+        document.getElementById("p-focus-title").textContent = p.focusTitle;
+        var topBtn = document.getElementById("top-resume-btn");
+        var heroBtn = document.getElementById("hero-resume-btn");
+        topBtn.href = p.resumeUrl; topBtn.textContent = p.resumeShort;
+        heroBtn.href = p.resumeUrl; heroBtn.textContent = p.resumeFull;
 
-    <section id="experience">
-      <div class="container section-wrap">
-        <h2>Experience</h2>
-        <div class="grid jobs">
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Director of AI</h3>
-              <span class="meta">2025 – Present</span>
-            </div>
-            <div class="meta">FirstParty, New York, NY</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">Lead AI strategy and platform for a bootstrapped fintech serving hedge funds and major payment providers. Lead the company's transition from consulting services to product business. Data volumes range from low to high gigabytes. Reported to VP of Product. Directed AI function partnering across product, analytics, data engineering, and solutions teams.</p>
-            <ul>
-              <li>Built multi-agent systems that automated internal operations from data to delivery</li>
-              <li>Designed and owned the LLM evals for the revenue generating data-valuation, treating the workflow as the unit of test and flagging outputs that run too tight, too loose or out of bounds</li>
-              <li>Pioneered the use of enterprise and custom harnesses to enable complex pipelines and products</li>
-              <li>Leading AI-roadmap development for data enrichment, categorization, and analysis capabilities</li>
-              <li>Built 17 Python modules powering the AI backend, including cloud infrastructure and IaC</li>
-              <li>Built the entity resolution system instead of a planned outsourcing team that runs daily on client data</li>
-            </ul>
-          </article>
+        document.getElementById("p-metrics").innerHTML = p.metrics.map(function (m) {
+          return '<div class="metric-card"><strong>' + m[0] + '</strong><span>' + m[1] + '</span></div>';
+        }).join("");
 
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Strategic AI Advisor &amp; Consultant (Concurrent)</h3>
-              <span class="meta">2023–Present</span>
-            </div>
-            <div class="meta">Self-employed • Primary Venture Partners</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">AI advisory and consulting engagements alongside primary roles, spanning early-stage startups and venture portfolio support.</p>
-            <ul>
-              <li>AI Consultant, Self-employed (2025 – Present): Strategic AI advisory to early-stage startups. Engagements include Onde (agentic AI implementation), and Capstone Tech (lead advisor for ideation and build)</li>
-              <li>Expert, Primary Venture Partners (2023 – 2025): Founder advisor within Primary’s portfolio</li>
-            </ul>
-          </article>
+        document.getElementById("p-cards").innerHTML = p.cards.map(function (c) {
+          return '<a class="mj-card" href="' + c.href + '"><h3>' + c.title + ' ↗</h3><p>' + c.body + '</p><span class="tag-chip">' + c.tag + '</span></a>';
+        }).join("");
 
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Assoc. Director of Center of Excellence</h3>
-              <span class="meta">2023–2025</span>
-            </div>
-            <div class="meta">Syneos Health</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">Built and scaled Center of Excellence, growing business unit 2x while delivering AI solutions for Fortune 500 pharmaceutical and biotech clients including a $60M engagement. Reported to VP of CoE (two levels from CEO). Led 15+ across direct reports, matrix functions, and MLOps, with ownership of internal talent development, external hiring, and the CoE's first revenue tracking and forecasting framework.</p>
-            <ul>
-              <li>Drove CoE expansion strategy resulting in ~160% opportunity growth and 2x+ headcount scaling through strategic positioning and capability development</li>
-              <li>Managed internal and external hiring across AI and MLOps divisions</li>
-              <li>Led stakeholder presentations for $60M engagement, translating AI insights into strategic recommendations</li>
-              <li>Built study finish-time risk prediction system improving delivery excellence and client satisfaction</li>
-              <li>Partnered cross-functionally with clinical operations and enrollment teams to accelerate patient recruitment timelines, directly impacting revenue recognition</li>
-              <li>Developed agentic LLM workflows targeting 2x throughput improvement, positioning CoE for operational scale</li>
-            </ul>
-          </article>
+        var btns = document.querySelectorAll(".persona-btn");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle("active", btns[i].getAttribute("data-persona") === key);
+        }
+      }
 
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Director of Artificial Intelligence &amp; Machine Learning</h3>
-              <span class="meta">2021–2023</span>
-            </div>
-            <div class="meta">Huckleberry Labs</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">Founded AI/ML organization from zero at $10M ARR venture-backed SaaS serving 30K+ customers. Built team of 5, established technical architecture, and created strategic roadmap. Owned all build-vs-buy decisions for ML infrastructure and platform capabilities.</p>
-            <ul>
-              <li>Established AI division including hiring, technical strategy, operational frameworks, and 2-year product roadmap</li>
-              <li>Made strategic build-vs-buy decisions for ML platforms, including in-house cloud cost optimization saving $72K annually while enabling future scale</li>
-              <li>Created operational standards (CI/CD, IaC) adopted across entire engineering organization</li>
-              <li>Improved customer retention 40%+ at $10M ARR scale through AI-driven product enhancements</li>
-              <li>Scaled flagship product to 400K+ requests/day with capacity for millions, enabling business expansion</li>
-              <li>Launched LLM-powered knowledge base search creating new customer-website interactions</li>
-            </ul>
-          </article>
+      var pBtns = document.querySelectorAll(".persona-btn");
+      for (var j = 0; j < pBtns.length; j++) {
+        pBtns[j].addEventListener("click", function (ev) {
+          applyPersona(ev.currentTarget.getAttribute("data-persona"));
+        });
+      }
+      applyPersona("ai");
 
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Principal Data Scientist</h3>
-              <span class="meta">2021</span>
-            </div>
-            <div class="meta">Curate Insights</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">Expanded service offerings from 1 to 3 by leading AI portfolio strategy and developing client relationships that drove retention and expansion.</p>
-            <ul>
-              <li>Identified market opportunities and led strategy tripling service portfolio</li>
-              <li>Deployed cloud-based health plan recommendation system that became foundation for client's internal capability, expanding engagement scope</li>
-            </ul>
-          </article>
-
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Lead Data Scientist (promoted from Senior Data Scientist)</h3>
-              <span class="meta">2020–2021</span>
-            </div>
-            <div class="meta">Unioncrate</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">Built and led high-performing team across data engineering, MLOps, and R&amp;D. Established vision and operational frameworks for scalable AI systems.</p>
-            <ul>
-              <li>Reduced demand planning runtime from 2 days to 2 hours through cloud-native AI pipeline architecture, unlocking capacity for business growth</li>
-              <li>Decreased incorrect predictions 5x via time-series clustering, reducing operational costs</li>
-              <li>Accelerated processing speeds 10x through scalable system design</li>
-            </ul>
-          </article>
-
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Data Scientist/AI Engineer</h3>
-              <span class="meta">2019–2020</span>
-            </div>
-            <div class="meta">Caserta Concepts (Now Part of McKinsey &amp; Co.)</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">Delivered production AI initiatives for enterprise clients in fitness and education sectors.</p>
-            <ul>
-              <li>Built production recommendation system enabling real-time personalized fitness class suggestions</li>
-              <li>Architected web automation system for major charter school network, catalyzing organizational restructuring of client's data engineering function</li>
-            </ul>
-          </article>
-
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Data Scientist/Instructor of Medicine</h3>
-              <span class="meta">2018–2019</span>
-            </div>
-            <div class="meta">Albert Einstein College of Medicine</div>
-            <ul>
-              <li>Led strategic AI initiatives across hospital operations while providing physician education on AI applications.</li>
-              <li>Created NLP-powered automated diagnosis tool transforming just-in-time patient notification workflows</li>
-              <li>Led predictive modeling project reducing missed appointments; operations leadership set 60% physician downtime reduction goal based on findings</li>
-            </ul>
-          </article>
-
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Assoc. Director</h3>
-              <span class="meta">2017–2018</span>
-            </div>
-            <div class="meta">The Michael J. Fox Foundation for Parkinson’s Research</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">Managed $5M grant portfolio for AI and digital health programs, establishing systematic strategy focused on disease progression biomarker identification.</p>
-          </article>
-
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Engineer III, Postdoctoral Appointment</h3>
-              <span class="meta">2013–2016</span>
-            </div>
-            <div class="meta">National Renewable Energy Laboratory</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">Led engineering team on mission-critical ARPA-E grant supporting next-generation battery discovery</p>
-          </article>
-
-          <article class="card item">
-            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-              <h3>Scientist III, Postdoctoral Appointment</h3>
-              <span class="meta">2010–2013</span>
-            </div>
-            <div class="meta">Argonne National Laboratory</div>
-            <p style="margin:8px 0 0;color:#d5dbe1">Designed materials prediction methods for national energy storage program</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section id="impact" class="alt">
-      <div class="container section-wrap">
-        <h2>Impact</h2>
-        <div class="proj-grid">
-          <div class="card">
-            <h3 style="margin:0">Verifiable LLM Systems</h3>
-            <p style="margin:.4rem 0 0;color:#d5dbe1">Designed and owned the evals for FirstParty's revenue-generating data valuation product, run as experiments over the whole workflow so AI output earns trust before it reaches clients.</p>
-            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>LLM Evaluation • Quality</small></p>
-          </div>
-          <div class="card">
-            <h3 style="margin:0">Built, Not Outsourced</h3>
-            <p style="margin:.4rem 0 0;color:#d5dbe1">Built FirstParty's entity resolution system in place of a planned outsourced team. It runs daily on client data.</p>
-            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>Data Products • Build-vs-Buy</small></p>
-          </div>
-          <div class="card">
-            <h3 style="margin:0">2x Business Unit Growth</h3>
-            <p style="margin:.4rem 0 0;color:#d5dbe1">Grew Syneos Health's Advanced Analytics CoE 2x, with ~160% opportunity growth, while delivering for Fortune 500 pharma clients including a $60M engagement.</p>
-            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>Organizational Growth • Strategy</small></p>
-          </div>
-          <div class="card">
-            <h3 style="margin:0">40%+ Retention Improvement</h3>
-            <p style="margin:.4rem 0 0;color:#d5dbe1">Improved customer retention 40%+ at $10M ARR scale through AI-driven product enhancements at Huckleberry Labs, scaling the flagship product to 400K+ requests/day.</p>
-            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>Product Impact • Revenue</small></p>
-          </div>
-          <div class="card">
-            <h3 style="margin:0">AI Organization From Zero</h3>
-            <p style="margin:.4rem 0 0;color:#d5dbe1">Founded Huckleberry Labs' AI/ML organization: hiring, architecture, operational standards adopted company-wide, and a 2-year product roadmap.</p>
-            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>Organization Building • Platform</small></p>
-          </div>
-          <div class="card">
-            <h3 style="margin:0">2 Days to 2 Hours</h3>
-            <p style="margin:.4rem 0 0;color:#d5dbe1">Cut demand planning runtime from 2 days to 2 hours and reduced incorrect predictions 5x at Unioncrate.</p>
-            <p style="margin:.5rem 0 0;color:#9aa2aa"><small>Operational Excellence • Pipelines</small></p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="contact">
-      <div class="container section-wrap">
-        <h2>Connect</h2>
-        <p style="color:#d7dce1">Open to senior AI engineering and leadership roles, and to advisory and consulting engagements.</p>
-        <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:18px">
-          <a class="card" href="mailto:glen@ferguson76.com">Email</a>
-          <a class="card" href="https://www.linkedin.com/in/glenferguson/">LinkedIn</a>
-          <a class="card" href="https://github.com/gafergus">GitHub</a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="container" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <span>© <span id="y"></span> Glen Ferguson, Ph.D.</span>
-    </div>
-  </footer>
-  <script>document.getElementById('y').textContent = new Date().getFullYear()</script>
+      // Global A- / A+ scaling
+      var root = document.getElementById("page-root");
+      var lbl = document.getElementById("global-font-lbl");
+      var scale = Number(localStorage.getItem("portfolio_text_scale") || 100);
+      if (isNaN(scale) || scale < 80 || scale > 160) scale = 100;
+      function applyScale() {
+        root.style.zoom = (scale / 100).toFixed(2);
+        lbl.textContent = scale + "%";
+        try { localStorage.setItem("portfolio_text_scale", String(scale)); } catch (e) {}
+      }
+      document.getElementById("global-font-dec").addEventListener("click", function () { scale = Math.max(80, scale - 10); applyScale(); });
+      document.getElementById("global-font-inc").addEventListener("click", function () { scale = Math.min(160, scale + 10); applyScale(); });
+      applyScale();
+    })();
+  </script>
 </body>
 </html>
