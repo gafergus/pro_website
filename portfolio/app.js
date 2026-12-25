@@ -148,7 +148,7 @@
     {
       id: "irb-explorer",
       group: "Entity Resolution & Regulatory Pipelines",
-      title: "VIA — IRB Pre-Review Explorer",
+      title: "VIA: IRB Pre-Review Explorer",
       repo: "irb-explorer",
       url: "https://github.com/gafergus/irb-explorer",
       license: "Public",
@@ -369,7 +369,7 @@
     });
     selectEl.innerHTML = Object.keys(groups).map(function (g) {
       var opts = groups[g].map(function (r) {
-        return '<option value="' + r.id + '">' + r.title + " — " + r.repo + "</option>";
+        return '<option value="' + r.id + '">' + r.title + ": " + r.repo + "</option>";
       }).join("");
       return '<optgroup label="' + g + '">' + opts + "</optgroup>";
     }).join("");
@@ -408,7 +408,7 @@
     {
       num: "01", title: "Pre-training (Add a Raw Book)",
       dataFrom: "Raw, unlabeled prose directly from books (e.g., Trail Safety & Mountain Weather Handbook, Ch. 4), Wikipedia, and manuals.",
-      howHelps: "Teaches raw facts & language ('5 seconds between lightning and thunder = 1 mile'), but the model only continues prose—it doesn't know how to answer questions yet.",
+      howHelps: "Teaches raw facts & language ('5 seconds between lightning and thunder = 1 mile'), but the model only continues prose, it doesn't know how to answer questions yet.",
       summary: "Feed raw book chapters as packed BPE tokens; minimize next-token cross-entropy so the model absorbs domain facts and grammar.",
       cmd: "python scripts/01_pretrain.py --preset tiny --max-steps 80",
       doc: HANDBOOK_BASE + "docs/part1/01-pretraining.md",
@@ -542,7 +542,7 @@
     {
       num: "07", title: "GRPO (Scale Multi-Step Reasoning Without a Critic)",
       dataFrom: "Hard multi-step trail/navigation problems graded in groups of G=4 full chain-of-thought rollouts.",
-      howHelps: "Compares the 4 attempts against each other (z-score) with Schulman k3 KL—delivering deep reasoning at half the memory of PPO.",
+      howHelps: "Compares the 4 attempts against each other (z-score) with Schulman k3 KL, delivering deep reasoning at half the memory of PPO.",
       summary: "Critic-free group z-score advantages with multi-epoch clipping and non-negative Schulman k3 KL.",
       cmd: "python scripts/07_grpo.py --init-from checkpoints/06_rl_finetuned.pt --group-size 4 --updates 10",
       doc: HANDBOOK_BASE + "docs/part2/07-grpo.md",
@@ -569,7 +569,7 @@
       extra =
         '<div style="margin-top:28px;padding-top:22px;border-top:1px solid var(--hairline);">' +
           '<p class="col-title">The Running Example: One Book (Trail Safety &amp; Mountain Weather Handbook) Through All 7 Stages</p>' +
-          '<p style="color:var(--ink-secondary);margin-top:0;font-size:14px;">Follow a single book from raw unlabeled chapters (Stage 1) to Q&amp;A instruction pairs (Stage 2), human safety rankings (Stage 3), local park LoRA/DPO adaptation (Stage 4), phone-sized distillation (Stage 5), and verifiable mountain-math reasoning (Stages 6–7).</p>' +
+          '<p style="color:var(--ink-secondary);margin-top:0;font-size:14px;">Follow a single book from raw unlabeled chapters (Stage 1) to Q&amp;A instruction pairs (Stage 2), human safety rankings (Stage 3), local park LoRA/DPO adaptation (Stage 4), phone-sized distillation (Stage 5), and verifiable mountain-math reasoning (Stages 6-7).</p>' +
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;">' +
             HANDBOOK_WALKTHROUGH.map(function (st) {
               return '<div style="background:var(--surface-alt);border:1px solid var(--hairline);border-radius:4px;padding:16px;">' +
@@ -609,29 +609,29 @@
     var allSevenPy =
       '# One Book ("Trail Safety & Mountain Weather Handbook") Through All 7 LLM Training Stages\n' +
       'import math\n\n' +
-      '# 1. PRE-TRAINING — Data: raw book chapter ("5 seconds lightning-to-thunder = 1 mile")\n' +
+      '# 1. PRE-TRAINING: Data: raw book chapter ("5 seconds lightning-to-thunder = 1 mile")\n' +
       'pt_ce = sum(-math.log(p) for p in [0.80, 0.72, 0.85, 0.91, 0.88, 0.64, 0.94]) / 7\n' +
       'print(f"[01 Pre-training] Book prose -> CE={pt_ce:.4f}, PPL={math.exp(pt_ce):.2f} (learns facts, still rambles prose)")\n\n' +
-      '# 2. SFT — Data: book section turned into Q&A ("15 sec -> 3 miles away"), prompt masked -100\n' +
+      '# 2. SFT: Data: book section turned into Q&A ("15 sec -> 3 miles away"), prompt masked -100\n' +
       'sft_ce = sum(-math.log(p) for p in [0.68, 0.84, 0.92, 0.89, 0.94, 0.86, 0.91, 0.83]) / 8\n' +
       'print(f"[02 SFT Masking ] Q&A from Ch.4 (-100 on prompt) -> L_SFT={sft_ce:.4f} (now answers questions directly)")\n\n' +
-      '# 3. RLHF — Data: human ranks Safe ("enter building") > Unsafe ("stand under tall pine tree")\n' +
+      '# 3. RLHF: Data: human ranks Safe ("enter building") > Unsafe ("stand under tall pine tree")\n' +
       'rm_p = 1.0 / (1.0 + math.exp(-(2.10 - (-0.40))))\n' +
       'ppo_surr = min(1.28 * 0.35, max(0.8, min(1.2, 1.28)) * 0.35)\n' +
       'print(f"[03 RLHF RM+PPO ] P(safe>unsafe)={rm_p:.4f} | PPO rho=1.28 clipped -> surr={ppo_surr:.3f}")\n\n' +
-      '# 4. LoRA & DPO — Data: 500 Yosemite bear-box preference pairs (no Reward Model, 0.39% weights)\n' +
+      '# 4. LoRA & DPO: Data: 500 Yosemite bear-box preference pairs (no Reward Model, 0.39% weights)\n' +
       'dpo_margin = 0.1 * ((-12.4 - (-14.0)) - (-16.8 - (-15.0)))\n' +
       'print(f"[04 LoRA & DPO  ] Yosemite adapter=0.39% weights | DPO margin={dpo_margin:+.3f}, L_DPO={math.log(1+math.exp(-dpo_margin)):.4f}")\n\n' +
-      '# 5. DISTILLATION — Data: 70B Teacher soft logits -> 0.5B offline phone student\n' +
+      '# 5. DISTILLATION: Data: 70B Teacher soft logits -> 0.5B offline phone student\n' +
       'pT, pS = [0.75, 0.15, 0.09, 0.01], [0.55, 0.10, 0.10, 0.25]\n' +
       'fkl = sum(t * math.log(t / s) for t, s in zip(pT, pS))\n' +
       'rkl = sum(s * math.log(s / t) for t, s in zip(pT, pS))\n' +
       'print(f"[05 Distillation] Phone student -> Fwd KL={fkl:.4f} vs Rev KL={rkl:.4f} ({rkl/fkl:.2f}x harsher on tall_tree hallucination)")\n\n' +
-      '# 6. RFT & RLOO — Data: verifiable mountain temp math (68°F - 2*3.5°F = 61.0°F)\n' +
+      '# 6. RFT & RLOO: Data: verifiable mountain temp math (68°F - 2*3.5°F = 61.0°F)\n' +
       'r6 = [1.0, 0.0, 1.0, 0.0]\n' +
       'rloo = [round(ri - (sum(r6) - ri) / 3.0, 3) for ri in r6]\n' +
       'print(f"[06 RFT & RLOO  ] Mountain math -> RFT keeps 2/4 | RLOO advantages={rloo} (penalizes errors too)")\n\n' +
-      '# 7. GRPO — Data: G=4 multi-step trail calorie rollouts graded by Python verifier\n' +
+      '# 7. GRPO: Data: G=4 multi-step trail calorie rollouts graded by Python verifier\n' +
       'r7 = [1.0, 0.1, 1.0, 0.0]; mu7 = sum(r7) / 4.0\n' +
       'sd7 = math.sqrt(sum((x - mu7) ** 2 for x in r7) / 4.0)\n' +
       'grpo = [round((x - mu7) / (sd7 + 1e-8), 3) for x in r7]\n' +
@@ -703,7 +703,7 @@
             currentDefault = found ? found.py : allSevenPy;
           }
           document.getElementById("py-code").value = currentDefault;
-          document.getElementById("py-out").textContent = 'Loaded Stage "' + key + '" — click "Run Python" to execute.';
+          document.getElementById("py-out").textContent = 'Loaded Stage "' + key + '": click "Run Python" to execute.';
         });
       }
     }
@@ -757,7 +757,7 @@
     if (r.id === "agent-framework-examples") return sandboxCensus();
   }
 
-  // 1. Business Problems to Agents — Interactive 2D Architecture Quadrant SVG + Copyable Install
+  // 1. Business Problems to Agents: Interactive 2D Architecture Quadrant SVG + Copyable Install
   function sandboxWizard() {
     workspaceEl.innerHTML =
       introHTML(
@@ -861,7 +861,7 @@
     run(false);
   }
 
-  // 2. Agentic Blueprint — Animated 5-Agent Pipeline SVG + Interactive 84-Case Safety Ablation
+  // 2. Agentic Blueprint: Animated 5-Agent Pipeline SVG + Interactive 84-Case Safety Ablation
   function sandboxProcurement() {
     workspaceEl.innerHTML =
       introHTML(
@@ -939,7 +939,7 @@
     run(false);
   }
 
-  // 3. Enterprise Healthcare ER — Multi-Candidate Leaderboard + Fellegi-Sunter LLR Waterfall SVG
+  // 3. Enterprise Healthcare ER: Multi-Candidate Leaderboard + Fellegi-Sunter LLR Waterfall SVG
   function sandboxHealthcareER() {
     var index = [
       { id: "EMPI-0001", given: "patricia", surname: "rodriguez", dob: "19850412", postcode: "2000", ssn: "4829104" },
@@ -951,7 +951,7 @@
       introHTML(
         "Healthcare patient matching has asymmetric error costs: merging two different people (an overlay) is clinically dangerous. This live Fellegi-Sunter scorer evaluates an incoming noisy EHR record against 4 blocked candidates in sub-millisecond time with zero LLM calls.",
         [
-          "Leave <strong>SSN blank</strong> with the typo <code>patrici</code> — notice how agreeing surname, DOB, and postcode still accumulate enough positive log-likelihood ratio (green bars) to <strong>AUTO_MERGE</strong> cleanly.",
+          "Leave <strong>SSN blank</strong> with the typo <code>patrici</code>: notice how agreeing surname, DOB, and postcode still accumulate enough positive log-likelihood ratio (green bars) to <strong>AUTO_MERGE</strong> cleanly.",
           "Type <code>9912041</code> into SSN (a twin/household member's ID) and watch the waterfall shift to <code>EMPI-0042</code> while penalizing the conflicting candidate.",
           "Change the DOB year (e.g., <code>19890412</code>) to see the score drop into <strong>GRAY_ZONE</strong> for human review instead of risking a false merge."
         ]
@@ -967,7 +967,7 @@
             '<div class="field"><label for="er-d">DOB (YYYYMMDD)</label><input id="er-d" value="19850412" /></div>' +
             '<div class="field"><label for="er-p">Postcode</label><input id="er-p" value="2000" /></div>' +
           '</div>' +
-          '<div class="field"><label for="er-ssn">SSN (optional — try 4829104 or 9912041)</label><input id="er-ssn" value="" placeholder="Missing at ER intake" /></div>' +
+          '<div class="field"><label for="er-ssn">SSN (optional: try 4829104 or 9912041)</label><input id="er-ssn" value="" placeholder="Missing at ER intake" /></div>' +
           '<button type="button" class="btn" id="er-run">Resolve Against Blocked Index</button>' +
         '</div>' +
         '<div class="output-panel" id="er-panel"><div id="er-out"></div></div>' +
@@ -1026,7 +1026,7 @@
     run(false);
   }
 
-  // 4. LLM Training Handbook — Complete 7-Stage Interactive Explorer (Pre-training -> GRPO)
+  // 4. LLM Training Handbook: Complete 7-Stage Interactive Explorer (Pre-training -> GRPO)
   function sandboxGRPO() {
     var DOC_BASE = "https://github.com/gafergus/llm-training-handbook/blob/main/docs/";
     var STAGES = [
@@ -1046,7 +1046,7 @@
         '<a class="btn btn-small" href="../llm-training/">Open Dedicated LLM Training Page ↗</a>' +
       '</div>' +
       introHTML(
-        "Explore all <strong>7 stages</strong> of the LLM Training Handbook — from autoregressive Pre-training and assistant-only SFT through RLHF (Reward Modeling + PPO-Clip), LoRA &amp; DPO, Knowledge Distillation, RFT/RLOO, and GRPO. Each stage lets you manipulate live parameters and inspect exact Raw Input → Plugged-in Numbers → Raw Output traces.",
+        "Explore all <strong>7 stages</strong> of the LLM Training Handbook: from autoregressive Pre-training and assistant-only SFT through RLHF (Reward Modeling + PPO-Clip), LoRA &amp; DPO, Knowledge Distillation, RFT/RLOO, and GRPO. Each stage lets you manipulate live parameters and inspect exact Raw Input → Plugged-in Numbers → Raw Output traces.",
         [
           "Click any of the <strong>7 Stage buttons</strong> below to switch techniques and see its live mathematical visualizer.",
           "Drag sliders or toggle masks to watch losses, gradients, VRAM budgets, KL divergences, and advantages recompute in real time.",
@@ -1068,7 +1068,7 @@
         '<a class="btn btn-outline btn-small" href="' + s.doc + '" target="_blank" rel="noopener">Read Full Chapter ' + s.num + ' ↗</a>' +
       '</div>' +
       (info ? '<div style="background:var(--surface-alt);border:1px solid var(--hairline);border-radius:4px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.5;">' +
-        '<div style="margin-bottom:4px;"><strong>Book Example — Where the data comes from:</strong> ' + info.dataFrom + '</div>' +
+        '<div style="margin-bottom:4px;"><strong>Book Example: Where the data comes from:</strong> ' + info.dataFrom + '</div>' +
         '<div style="color:var(--ink-secondary);"><strong>How this stage helps:</strong> ' + info.howHelps + '</div>' +
       '</div>' : '');
     }
@@ -1085,7 +1085,7 @@
 
       // --- CH 1: PRE-TRAINING ---
       if (stageId === "ch1") {
-        body.innerHTML = stageHeader(s, "Pre-training — Next-Token Cross-Entropy, Perplexity & Logit Gradients") +
+        body.innerHTML = stageHeader(s, "Pre-training: Next-Token Cross-Entropy, Perplexity & Logit Gradients") +
           '<div class="two-col">' +
             '<div>' +
               '<p class="col-title">Token Probability &amp; Sequence Controls</p>' +
@@ -1123,7 +1123,7 @@
 
       // --- CH 2: SFT ---
       if (stageId === "ch2") {
-        body.innerHTML = stageHeader(s, "Supervised Fine-Tuning (SFT) — Assistant-Only -100 Loss Masking") +
+        body.innerHTML = stageHeader(s, "Supervised Fine-Tuning (SFT): Assistant-Only -100 Loss Masking") +
           '<div class="two-col">' +
             '<div>' +
               '<p class="col-title">Loss Masking Toggle</p>' +
@@ -1147,8 +1147,8 @@
               '<text x="' + (x + 22) + '" y="86" text-anchor="middle" font-size="8.5" font-weight="600" fill="#1f513f">' + t + '</text>';
           }).join("");
           var svg = '<svg viewBox="0 0 420 112" style="width:100%;height:auto;display:block;margin-bottom:12px;background:#fff;border:1px solid var(--hairline);border-radius:3px;">' +
-            '<text x="10" y="12" font-size="9.5" fill="#8a8882">Prompt Tokens (labels[:22]) — ' + (masked ? 'MASKED (-100, 0 gradient)' : 'UNMASKED (causes prompt degeneracy!)') + '</text>' +
-            '<text x="10" y="64" font-size="9.5" fill="#1f513f" font-weight="600">Assistant Response Tokens (labels[22:]) — SUPERVISED</text>' + boxes + '</svg>';
+            '<text x="10" y="12" font-size="9.5" fill="#8a8882">Prompt Tokens (labels[:22]): ' + (masked ? 'MASKED (-100, 0 gradient)' : 'UNMASKED (causes prompt degeneracy!)') + '</text>' +
+            '<text x="10" y="64" font-size="9.5" fill="#1f513f" font-weight="600">Assistant Response Tokens (labels[22:]): SUPERVISED</text>' + boxes + '</svg>';
           document.getElementById("c2-out").innerHTML =
             '<div class="status-line"><span class="verdict ' + (masked ? 'ok' : 'bad') + '">' + (masked ? 'ASSISTANT-ONLY MASK ACTIVE' : 'UNMASKED PROMPT LEAK') + '</span><span class="ts">L_SFT = ' + (masked ? '0.1601 (8 tok)' : '1.4820 (30 tok)') + '</span></div>' +
             svg +
@@ -1160,7 +1160,7 @@
 
       // --- CH 3: RLHF (RM + PPO-CLIP) ---
       if (stageId === "ch3") {
-        body.innerHTML = stageHeader(s, "RLHF — Bradley-Terry Reward Model & Online PPO-Clip") +
+        body.innerHTML = stageHeader(s, "RLHF: Bradley-Terry Reward Model & Online PPO-Clip") +
           '<div class="two-col">' +
             '<div>' +
               '<p class="col-title">Reward Margin &amp; PPO Trust Region</p>' +
@@ -1212,7 +1212,7 @@
 
       // --- CH 4: LORA & DPO ---
       if (stageId === "ch4") {
-        body.innerHTML = stageHeader(s, "Post-Training Fine-Tuning — LoRA Rank Budget & DPO Implicit Rewards") +
+        body.innerHTML = stageHeader(s, "Post-Training Fine-Tuning: LoRA Rank Budget & DPO Implicit Rewards") +
           '<div class="two-col">' +
             '<div>' +
               '<p class="col-title">LoRA Rank &amp; DPO Controls</p>' +
@@ -1248,7 +1248,7 @@
 
       // --- CH 5: KNOWLEDGE DISTILLATION ---
       if (stageId === "ch5") {
-        body.innerHTML = stageHeader(s, "Knowledge Distillation — Forward KL vs. Reverse KL (Mode-Seeking)") +
+        body.innerHTML = stageHeader(s, "Knowledge Distillation: Forward KL vs. Reverse KL (Mode-Seeking)") +
           '<div class="two-col">' +
             '<div>' +
               '<p class="col-title">Student Hallucination Mass &amp; Temperature</p>' +
@@ -1292,7 +1292,7 @@
 
       // --- CH 6: RFT & RLOO ---
       if (stageId === "ch6") {
-        body.innerHTML = stageHeader(s, "RL Fine-Tuning — Verifiable Rewards, RFT (STaR) & Unbiased RLOO") +
+        body.innerHTML = stageHeader(s, "RL Fine-Tuning: Verifiable Rewards, RFT (STaR) & Unbiased RLOO") +
           '<div class="two-col">' +
             '<div>' +
               '<p class="col-title">GSM8K Verifier Outcomes (K = 4 Rollouts)</p>' +
@@ -1410,7 +1410,7 @@
     renderStage(activeStage);
   }
 
-  // 5. EvoDRL — Live Teacher Voting Bars + Cost-Accuracy Pareto SVG
+  // 5. EvoDRL: Live Teacher Voting Bars + Cost-Accuracy Pareto SVG
   function sandboxEvoDRL() {
     workspaceEl.innerHTML =
       introHTML(
@@ -1469,7 +1469,7 @@
     run(false);
   }
 
-  // 6. Agent Framework Examples — Clickable US Density Choropleth Tile Map + Trace Timeline
+  // 6. Agent Framework Examples: Clickable US Density Choropleth Tile Map + Trace Timeline
   function sandboxCensus() {
     var tiles = [
       { st: "WA", x: 1, y: 0, d: 117, pop: "7.8M" }, { st: "MT", x: 2, y: 0, d: 8, pop: "1.1M" }, { st: "ND", x: 3, y: 0, d: 11, pop: "0.8M" }, { st: "MN", x: 4, y: 0, d: 72, pop: "5.7M" }, { st: "NY", x: 6, y: 0, d: 415, pop: "19.6M" }, { st: "MA", x: 7, y: 0, d: 896, pop: "7.0M" },
@@ -1535,15 +1535,15 @@
     show("multi");
   }
 
-  // 7. VIA IRB Explorer — Interactive 6-Stage Stepper + Grounded Citation Inspector
+  // 7. VIA IRB Explorer: Interactive 6-Stage Stepper + Grounded Citation Inspector
   function sandboxIRB() {
     var stages = [
       { n: 1, name: "Parse", cite: "Submission PDF -> Structured Sections", quote: "Extracted 14 sections, 3 appendices, consent form v1.2." },
       { n: 2, name: "De-Identify", cite: "HIPAA Safe Harbor Gate", quote: "Removed 4 investigator phone numbers and 2 clinic emails prior to criteria check." },
       { n: 3, name: "Jurisdiction", cite: "45 CFR 46.101(a)", quote: "Federally funded human-subjects research; Common Rule applies." },
       { n: 4, name: "Pathway", cite: "45 CFR 46.110 (Expedited Cat. 7)", quote: "Survey & behavioral research posing minimal risk; Expedited pathway recommended." },
-      { n: 5, name: "Criteria Walk", cite: "45 CFR 46.116(b)(2) — Major Finding", quote: "\"No physical risks are anticipated, though minor emotional discomfort is possible; no referral resource is listed.\"" },
-      { n: 6, name: "Determination", cite: "Advisory Draft Letter", quote: "Pending analyst confirmation — letters remain drafts until analyst signs." },
+      { n: 5, name: "Criteria Walk", cite: "45 CFR 46.116(b)(2): Major Finding", quote: "\"No physical risks are anticipated, though minor emotional discomfort is possible; no referral resource is listed.\"" },
+      { n: 6, name: "Determination", cite: "Advisory Draft Letter", quote: "Pending analyst confirmation: letters remain drafts until analyst signs." },
     ];
     var activeStage = 4;
     var log = [];
@@ -1552,7 +1552,7 @@
       introHTML(
         "VIA is a deterministic pre-review pipeline for Institutional Review Board (IRB) submissions. It is strictly advisory, never determinative: every finding is anchored to a verbatim quoted passage and a pinned section of 45 CFR 46.",
         [
-          "Click through <strong>Stages 1–6</strong> to see how PHI de-identification, jurisdictional gates, pathway classification, and criteria review execute in deterministic order.",
+          "Click through <strong>Stages 1-6</strong> to see how PHI de-identification, jurisdictional gates, pathway classification, and criteria review execute in deterministic order.",
           "On <strong>Stage 5 (Criteria Walk)</strong>, click <strong>Analyst: Accept Finding</strong> or <strong>Analyst: Override</strong> to append an auditable human-owned transition to the disposition log."
         ]
       ) +

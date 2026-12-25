@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI &amp; Harness Engineering Wiki — Glen Ferguson, Ph.D.</title>
-  <meta name="description" content="Interactive AI Engineering Wiki covering Harness Engineering (Claude vs Gemini vs GPT), Recursive Self-Improvement (RSI), and LLM Training—with an instant Plain English toggle." />
+  <title>AI &amp; Harness Engineering Wiki: Glen Ferguson, Ph.D.</title>
+  <meta name="description" content="Interactive AI Engineering Wiki covering Harness Engineering (Claude vs Gemini vs GPT), Recursive Self-Improvement (RSI), and LLM Training, with an instant Plain English toggle." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <link rel="stylesheet" href="../theme.css?v=2026-12-25" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -234,10 +235,12 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="../theme.js?v=2026-12-25"></script>
-  <script src="wiki_data.js?v=2026-12-25"></script>
+  <script src="wiki_data.js?v=2026-12-25b"></script>
   <script>
-    var STORAGE_KEY = "ai-wiki-v2";
+    var STORAGE_KEY = "ai-wiki-v3";
     var SEED = window.WIKI_SEED || [];
     var CATEGORIES = window.WIKI_CATEGORIES || ["All"];
     var REFERENCES = window.WIKI_REFERENCES || [];
@@ -316,7 +319,7 @@
         : a.content;
 
       var banner = mbaMode
-        ? '<div class="mode-banner"><span><strong>Plain English Mode Active:</strong> Everyday analogies, clear impact, and practical questions—no math jargon.</span><button type="button" class="mj-pill-btn" onclick="toggleMBA()">Switch to Technical View</button></div>'
+        ? '<div class="mode-banner"><span><strong>Plain English Mode Active:</strong> Everyday analogies, clear impact, and practical questions, no math jargon.</span><button type="button" class="mj-pill-btn" onclick="toggleMBA()">Switch to Technical View</button></div>'
         : '<div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button type="button" class="mj-pill-btn" onclick="toggleMBA()">Read in Plain English →</button></div>';
 
       el.innerHTML =
@@ -324,7 +327,7 @@
         '<div class="meta-row"><span class="cat-badge">' + esc(a.category) + '</span><span style="font-size:12px;color:var(--mj-ink-muted);">Updated ' + esc(a.lastEdited) + '</span></div>' +
         '<h1 class="art-title">' + esc(a.title) + '</h1>' +
         '<div class="tags">' + (a.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join("") + '</div>' +
-        '<div class="body">' + renderMd(bodyMd) + '</div>' +
+        '<div class="body" id="wiki-body">' + renderMd(bodyMd) + '</div>' +
         '<div class="actions">' +
           '<button type="button" class="mj-pill-btn" onclick="startEdit(\'' + a.id + '\')">Edit</button>' +
           (confirmDel === a.id
@@ -336,6 +339,19 @@
             return '<a class="ref-card" href="' + r.href + '" target="_blank" rel="noopener"><strong>' + esc(r.title) + ' ↗</strong><span>' + esc(r.sub) + '</span></a>';
           }).join("") +
         '</div></div>';
+
+      if (window.renderMathInElement) {
+        var wb = document.getElementById("wiki-body");
+        if (wb) {
+          window.renderMathInElement(wb, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false }
+            ],
+            throwOnError: false
+          });
+        }
+      }
     }
 
     function editorHTML(a) {

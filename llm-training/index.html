@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>LLM Training From Scratch — One Real Book Through All 7 Stages · Glen Ferguson, Ph.D.</title>
+  <title>LLM Training From Scratch: One Real Book Through All 7 Stages · Glen Ferguson, Ph.D.</title>
   <meta name="description" content="An interactive, publication-grade walkthrough of LLM Pre-training, SFT, RLHF (PPO), LoRA & DPO, Knowledge Distillation, RFT/RLOO, and GRPO using Charles Darwin's real Chapter III from Project Gutenberg #1228." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -62,14 +62,14 @@
         <h1>How a Large Language Model Is Actually Built: One Real Book Chapter Across All Seven Stages.</h1>
         <p class="lead">
           Most LLM tutorials stop at toy three-word sentences or hide the data transformations behind high-level library wrappers.
-          This monograph takes a single real, public-domain scientific chapter—<strong>Chapter III ("Struggle for Existence")</strong> of
-          Charles Darwin's <em>On the Origin of Species</em> (1859, <a href="https://www.gutenberg.org/ebooks/1228" target="_blank" rel="noopener">Project Gutenberg #1228</a>)—and
+          This monograph takes a single real, public-domain scientific chapter, <strong>Chapter III ("Struggle for Existence")</strong> of
+          Charles Darwin's <em>On the Origin of Species</em> (1859, <a href="https://www.gutenberg.org/ebooks/1228" target="_blank" rel="noopener">Project Gutenberg #1228</a>), and
           traces its verbatim paragraphs through <strong>every stage</strong> of the modern LLM lifecycle: Pre-training, Supervised Fine-Tuning,
-          RLHF (Bradley–Terry Reward Modeling &amp; PPO-Clip), LoRA &amp; DPO, Knowledge Distillation, RFT/RLOO, and GRPO.
+          RLHF (Bradley-Terry Reward Modeling &amp; PPO-Clip), LoRA &amp; DPO, Knowledge Distillation, RFT/RLOO, and GRPO.
         </p>
         <p class="muted" style="max-width:760px;margin:0;">
           Every token ID below comes directly from <code>tiktoken:gpt2</code> run on the actual Project Gutenberg text.
-          Every interactive visualizer computes real losses, gradients, VRAM budgets, KL divergences, and advantages live—and Section 08 lets you execute Python directly in your browser via WebAssembly.
+          Every interactive visualizer computes real losses, gradients, VRAM budgets, KL divergences, and advantages live, and Section 08 lets you execute Python directly in your browser via WebAssembly.
         </p>
         <div class="stat-strip" id="corpus-stats"></div>
       </section>
@@ -86,7 +86,7 @@
 
         <div class="prose">
           <p>
-            During pre-training, there are no questions, no human ratings, and no task labels—only raw prose concatenated end-to-end with an
+            During pre-training, there are no questions, no human ratings, and no task labels, only raw prose concatenated end-to-end with an
             <code>&lt;|endoftext|&gt;</code> delimiter (token ID <code>50256</code>) and sliced into fixed-length context blocks.
             When we add Darwin's Chapter III to a pre-training corpus, the decoder-only Transformer (Pre-Norm <code>RMSNorm</code>,
             Grouped-Query Attention, Rotary Positional Embeddings, and <code>SwiGLU</code> feed-forward layers) receives tokens
@@ -101,8 +101,8 @@
         </div>
 
         <div class="provenance-grid">
-          <div class="prov-box"><strong>Where the Data Comes From</strong>Verbatim, unformatted chapters scraped from Project Gutenberg (#1228), scientific papers, and web text—zero human annotations required.</div>
-          <div class="prov-box"><strong>How Stage 1 Helps (and Its Limit)</strong>The model absorbs Darwin's vocabulary, ecological facts, and reasoning style—but it only learns <em>document continuation</em>. Ask it a direct question, and it may simply continue writing 19th-century prose instead of answering you.</div>
+          <div class="prov-box"><strong>Where the Data Comes From</strong>Verbatim, unformatted chapters scraped from Project Gutenberg (#1228), scientific papers, and web text, zero human annotations required.</div>
+          <div class="prov-box"><strong>How Stage 1 Helps (and Its Limit)</strong>The model absorbs Darwin's vocabulary, ecological facts, and reasoning style, but it only learns <em>document continuation</em>. Ask it a direct question, and it may simply continue writing 19th-century prose instead of answering you.</div>
         </div>
 
         <div class="book-excerpt">
@@ -134,7 +134,7 @@
             <pre class="code-out" id="s1-raw-in"></pre>
           </div>
           <div class="io-card">
-            <h4>Raw Output (Base Model Continuation — Not Yet an Assistant)</h4>
+            <h4>Raw Output (Base Model Continuation: Not Yet an Assistant)</h4>
             <pre class="code-out">PROMPT SENT TO BASE MODEL (01_pretrained.pt):
 "Explain in plain English what Darwin means by 'Struggle for Existence' in Chapter III."
 
@@ -158,20 +158,20 @@ in the last chapter, act in regard to variation? Can the principle of selection.
 
         <div class="prose">
           <p>
-            To transform a base document completer into a responsive assistant, we take specific multi-paragraph sections of Chapter III—such as Darwin's
-            celebrated ecological web linking cats, field-mice, humble-bees, and red clover—and have subject-matter writers craft clean
+            To transform a base document completer into a responsive assistant, we take specific multi-paragraph sections of Chapter III, such as Darwin's
+            celebrated ecological web linking cats, field-mice, humble-bees, and red clover, and have subject-matter writers craft clean
             <code>(Instruction, Response)</code> demonstrations. Crucially, the facts were already compressed into the weights during Stage 1; SFT teaches
             the model <em>when and how</em> to surface those facts in a structured answer and terminate cleanly at <code>&lt;|endoftext|&gt;</code>.
           </p>
           <p>
             The decisive implementation detail is <strong>assistant-only loss masking</strong>: every token belonging to the user's instruction and chat template
-            has its target label set to <code>-100</code> (PyTorch's <code>ignore_index</code>). Without this mask, 60–80% of gradient capacity is spent
-            memorizing user prompt phrasing, which causes <em>prompt degeneracy</em>—where the model answers your question and then hallucinates a fake follow-up question of its own.
+            has its target label set to <code>-100</code> (PyTorch's <code>ignore_index</code>). Without this mask, 60-80% of gradient capacity is spent
+            memorizing user prompt phrasing, which causes <em>prompt degeneracy</em>, where the model answers your question and then hallucinates a fake follow-up question of its own.
           </p>
         </div>
 
         <div class="provenance-grid">
-          <div class="prov-box"><strong>Where the Data Comes From</strong>Human educators and domain experts converting key paragraphs of Chapter III into 1,000–10,000 high-signal Q&amp;A pairs.</div>
+          <div class="prov-box"><strong>Where the Data Comes From</strong>Human educators and domain experts converting key paragraphs of Chapter III into 1,000-10,000 high-signal Q&amp;A pairs.</div>
           <div class="prov-box"><strong>How Stage 2 Helps</strong>Aligns the model's output format to conditional <code>π_SFT(y | x)</code>. Using the Ecological Web paragraph below, the model stops mimicking Victorian prose and explains the causal chain clearly.</div>
         </div>
 
@@ -201,14 +201,14 @@ in the last chapter, act in regard to variation? Can the principle of selection.
 Using Darwin's Chapter III example, explain step by step how the number of cats near a village can affect the abundance of red clover and heartsease in surrounding fields.
 
 ### Response:
-Darwin traces a four-step ecological chain to show how distant species are bound together. First, humble-bees are the only insects that visit and fertilise heartsease and red clover; other bees cannot reach the nectar. Second, field-mice destroy the combs and nests of humble-bees, keeping bee populations in check—especially far from villages. Third, near villages and small towns, domestic cats prey heavily on field-mice, dramatically reducing mouse numbers. Consequently, more humble-bees survive near villages, which increases pollination and makes red clover and heartsease significantly more abundant.&lt;|endoftext|&gt;</pre>
+Darwin traces a four-step ecological chain to show how distant species are bound together. First, humble-bees are the only insects that visit and fertilise heartsease and red clover; other bees cannot reach the nectar. Second, field-mice destroy the combs and nests of humble-bees, keeping bee populations in check, especially far from villages. Third, near villages and small towns, domestic cats prey heavily on field-mice, dramatically reducing mouse numbers. Consequently, more humble-bees survive near villages, which increases pollination and makes red clover and heartsease significantly more abundant.&lt;|endoftext|&gt;</pre>
           </div>
           <div class="io-card">
             <h4>Raw Output: Before SFT vs. After SFT (02_sft.pt)</h4>
             <pre class="code-out">BEFORE SFT (Base Model):
 "...in surrounding fields. Colonel Newman, who has long attended to the habits of humble-bees, believes that more than two-thirds of them are thus destroyed all over England..."
 
-AFTER SFT (02_sft.pt — structured, direct, clean EOS):
+AFTER SFT (02_sft.pt: structured, direct, clean EOS):
 "Darwin connects cats to red clover through a four-link ecological cascade: (1) red clover and heartsease depend exclusively on humble-bees for pollination; (2) field-mice raid humble-bee nests; (3) cats near villages suppress field-mouse populations; therefore (4) more humble-bees survive, increasing flower pollination.&lt;|endoftext|&gt;"</pre>
           </div>
         </div>
@@ -219,21 +219,21 @@ AFTER SFT (02_sft.pt — structured, direct, clean EOS):
         <div class="stage-head">
           <div>
             <div class="kicker" style="margin-bottom:4px;">Part I · Stage 03 · Human Preference Alignment</div>
-            <h2>RLHF: Bradley–Terry Reward Modeling &amp; Online PPO-Clip</h2>
+            <h2>RLHF: Bradley-Terry Reward Modeling &amp; Online PPO-Clip</h2>
           </div>
           <a class="btn btn-outline btn-small" href="https://github.com/gafergus/llm-training-handbook/blob/main/docs/part1/03-rlhf-and-reward-modeling.md" target="_blank" rel="noopener">Full Chapter &amp; PyTorch Code ↗</a>
         </div>
 
         <div class="prose">
           <p>
-            Supervised fine-tuning treats every token error identically and never learns from <em>negative examples</em>—answers that are fluent,
+            Supervised fine-tuning treats every token error identically and never learns from <em>negative examples</em>, answers that are fluent,
             grammatically spotless, yet subtly misleading or harmful. In Chapter III, Darwin explicitly warns that "Struggle for Existence" is meant
             in a <em>"large and metaphorical sense,"</em> including a desert plant's dependence on moisture and mistletoe's dependence on birds.
             Yet a model trained only with SFT can easily produce a distorted, combative caricature ("survival means constant physical violence") that sounds plausible to token-level cross-entropy.
           </p>
           <p>
             <strong>RLHF</strong> solves this in two stages. First (<strong>Stage 3A</strong>), human reviewers rank pairs of multi-paragraph model responses
-            <code>(y_chosen ≻ y_rejected)</code>, training a scalar Reward Model <code>r_φ(x, y)</code> via the Bradley–Terry log-likelihood
+            <code>(y_chosen ≻ y_rejected)</code>, training a scalar Reward Model <code>r_φ(x, y)</code> via the Bradley-Terry log-likelihood
             <code>-ln σ(r_φ(x, y_w) - r_φ(x, y_l))</code>. Second (<strong>Stage 3B</strong>), online <strong>PPO-Clip</strong> generates fresh rollouts,
             applies a per-token KL penalty <code>-β(log π_θ - log π_ref)</code> plus the terminal reward <code>r_φ</code>, estimates advantages via
             <code>GAE(λ)</code> with a learned Critic <code>V_ψ</code>, and clips importance ratios <code>ρ_t = π_θ / π_old</code> to <code>[1-ε, 1+ε]</code>
@@ -243,11 +243,11 @@ AFTER SFT (02_sft.pt — structured, direct, clean EOS):
 
         <div class="provenance-grid">
           <div class="prov-box"><strong>Where the Data Comes From</strong>Human annotators comparing two full SFT responses to nuanced questions on Chapter III and marking which response is more faithful, accurate, and nuanced.</div>
-          <div class="prov-box"><strong>How Stage 3 Helps</strong>Teaches sequence-level judgment and truthfulness—rewarding faithful multi-paragraph citations of Darwin's mistletoe &amp; desert-edge examples while penalizing reductive caricatures.</div>
+          <div class="prov-box"><strong>How Stage 3 Helps</strong>Teaches sequence-level judgment and truthfulness, rewarding faithful multi-paragraph citations of Darwin's mistletoe &amp; desert-edge examples while penalizing reductive caricatures.</div>
         </div>
 
         <div class="lab">
-          <p class="col-label">Interactive Stage 3A (Bradley–Terry RM) &amp; Stage 3B (PPO-Clip Trust Region) Simulator</p>
+          <p class="col-label">Interactive Stage 3A (Bradley-Terry RM) &amp; Stage 3B (PPO-Clip Trust Region) Simulator</p>
           <div class="lab-grid">
             <div>
               <div class="field-row">
@@ -267,7 +267,7 @@ AFTER SFT (02_sft.pt — structured, direct, clean EOS):
             <pre class="code-out">PROMPT: Does Darwin's "Struggle for Existence" in Chapter III mean constant physical combat between organisms?
 
 CHOSEN (r_φ = +2.40):
-No. Darwin explicitly introduces the phrase "in a large and metaphorical sense," stressing both dependence on the physical environment and success in leaving progeny. While two canines in a famine literally fight for food, Darwin immediately contrasts this with a plant on the edge of a desert—which "struggles" against drought through dependence on moisture—and mistletoe, which depends on apple trees and seed-dispersing birds.
+No. Darwin explicitly introduces the phrase "in a large and metaphorical sense," stressing both dependence on the physical environment and success in leaving progeny. While two canines in a famine literally fight for food, Darwin immediately contrasts this with a plant on the edge of a desert, which "struggles" against drought through dependence on moisture, and mistletoe, which depends on apple trees and seed-dispersing birds.
 
 REJECTED (r_φ = -0.60):
 Yes, Darwin's struggle for existence means every animal and plant is locked in constant physical combat where the strongest fighters kill off the weakest in every generation.</pre>
@@ -275,10 +275,10 @@ Yes, Darwin's struggle for existence means every animal and plant is locked in c
           <div class="io-card">
             <h4>4-Model Memory Footprint &amp; Raw PPO Update Log</h4>
             <pre class="code-out">MODELS HELD IN MEMORY DURING PPO-RLHF:
-  1. Actor  π_θ   (trainable) — generates rollouts &amp; receives clipped gradients
-  2. Critic V_ψ   (trainable) — predicts token values for GAE(γ=1.0, λ=0.95)
-  3. Ref    π_ref (frozen)    — anchors per-token KL penalty -β(log π_θ - log π_ref)
-  4. Reward r_φ   (frozen)    — scores terminal token T
+  1. Actor  π_θ   (trainable): generates rollouts &amp; receives clipped gradients
+  2. Critic V_ψ   (trainable): predicts token values for GAE(γ=1.0, λ=0.95)
+  3. Ref    π_ref (frozen)   : anchors per-token KL penalty -β(log π_θ - log π_ref)
+  4. Reward r_φ   (frozen)   : scores terminal token T
 
 [RM ] step 30/30 | val_pref_acc=93.4% | mean_margin=+2.95 | L_RM=0.0486
 [PPO] update 10/10 | mean_rm=+2.18 | mean_kl=0.038 | clip_frac=0.16</pre>
@@ -299,21 +299,21 @@ Yes, Darwin's struggle for existence means every animal and plant is locked in c
         <div class="prose">
           <p>
             Running full 4-model PPO on a 7B model requires over 110 GB of VRAM. Suppose a university biology department wants to adapt our
-            Chapter III model into a <strong>Modern Evolutionary Biology Seminar Tutor</strong>—one that quotes Darwin's 1859 paragraphs faithfully
-            while carefully noting where modern population genetics and DNA clarify his 19th-century phrasing—using a single workstation GPU.
+            Chapter III model into a <strong>Modern Evolutionary Biology Seminar Tutor</strong>, one that quotes Darwin's 1859 paragraphs faithfully
+            while carefully noting where modern population genetics and DNA clarify his 19th-century phrasing, using a single workstation GPU.
           </p>
           <p>
             Two breakthroughs make this possible. <strong>Low-Rank Adaptation (LoRA)</strong> freezes every base weight matrix <code>W_0</code> and learns
             a rank-<code>r</code> update <code>ΔW = (α/r) B A</code> (with <code>B = 0</code> at step 0), slashing trainable parameters to under 1% and
             merging cleanly into <code>W_0</code> after training for zero latency overhead. <strong>Direct Preference Optimization (DPO)</strong> then
             replaces the entire Reward Model + Critic + PPO loop with a single closed-form supervised loss over preference pairs, because the intractable
-            partition function <code>Z(x)</code> cancels algebraically inside the Bradley–Terry sigmoid.
+            partition function <code>Z(x)</code> cancels algebraically inside the Bradley-Terry sigmoid.
           </p>
         </div>
 
         <div class="provenance-grid">
           <div class="prov-box"><strong>Where the Data Comes From</strong>500 seminar-specific preference pairs authored by biology professors pairing faithful 1859 quotes with modern genetic context (vs. anachronistic or uncontextualized answers).</div>
-          <div class="prov-box"><strong>How Stage 4 Helps</strong>Drops VRAM from ~112 GB to ~14.5 GB (LoRA) or ~5.0 GB (QLoRA) and eliminates PPO instability—while watching for <em>likelihood displacement</em> (mitigated via DPO + NLL anchor).</div>
+          <div class="prov-box"><strong>How Stage 4 Helps</strong>Drops VRAM from ~112 GB to ~14.5 GB (LoRA) or ~5.0 GB (QLoRA) and eliminates PPO instability, while watching for <em>likelihood displacement</em> (mitigated via DPO + NLL anchor).</div>
         </div>
 
         <div class="lab">
@@ -333,7 +333,7 @@ Yes, Darwin's struggle for existence means every animal and plant is locked in c
             <h4>Raw DPO Seminar Preference Pair (1859 Text + Modern Context)</h4>
             <pre class="code-out">PROMPT: How does Darwin's Chapter III closing synthesis relate to modern evolutionary genetics?
 
-CHOSEN: Darwin's closing paragraph emphasizes that every organic being strives to increase at a geometrical ratio and faces checks at some period of life—yet he candidly admits our "ignorance on the mutual relations of all organic beings." While Darwin lacked knowledge of Mendelian inheritance and DNA mutation (writing 7 years before Mendel's paper gained recognition), his demographic framework of geometric growth plus differential survival maps directly onto modern allele-frequency dynamics and fitness landscapes.
+CHOSEN: Darwin's closing paragraph emphasizes that every organic being strives to increase at a geometrical ratio and faces checks at some period of life, yet he candidly admits our "ignorance on the mutual relations of all organic beings." While Darwin lacked knowledge of Mendelian inheritance and DNA mutation (writing 7 years before Mendel's paper gained recognition), his demographic framework of geometric growth plus differential survival maps directly onto modern allele-frequency dynamics and fitness landscapes.
 
 REJECTED: Darwin discovered DNA mutations in Chapter III and proved mathematically how chromosomes mutate during the struggle for existence.</pre>
           </div>
@@ -363,8 +363,8 @@ dpo_loss(beta=0.10):
         <div class="prose">
           <p>
             A 70B model excels at synthesizing Darwin's entire treatise, but it is far too large to run offline on a student's laptop or a field biologist's
-            tablet. <strong>Knowledge Distillation</strong> transfers the Teacher's "dark knowledge"—its full temperature-softened probability distribution
-            <code>p_T^(τ)</code> across all 50,257 tokens—into a compact 0.5B Student. Rather than learning from a brittle one-hot label, the Student sees
+            tablet. <strong>Knowledge Distillation</strong> transfers the Teacher's "dark knowledge", its full temperature-softened probability distribution
+            <code>p_T^(τ)</code> across all 50,257 tokens, into a compact 0.5B Student. Rather than learning from a brittle one-hot label, the Student sees
             that after Darwin's ecological-web climax (<em>"...determine, through the intervention first of mice and then of bees, the frequency of certain..."</em>),
             <code>" flowers"</code> (0.74), <code>" plants"</code> (0.16), and <code>" clover"</code> (0.09) are all semantically coherent, whereas
             <code>" wolves"</code> (0.01) is a severe hallucination.
@@ -409,13 +409,13 @@ dpo_loss(beta=0.10):
         <div class="prose">
           <p>
             Neural reward models (Stage 3) can always be gamed because they are imperfect proxies. Whenever a task has a <strong>programmatically verifiable
-            answer</strong>—mathematics, unit-tested code, or quantitative calculations—we can replace the learned reward model with an exact Python oracle
+            answer</strong>, mathematics, unit-tested code, or quantitative calculations, we can replace the learned reward model with an exact Python oracle
             <code>R(x, y) ∈ {0, 1}</code>. Remarkably, Darwin's Chapter III contains one of the most famous quantitative calculations in the history of biology:
             Linnaeus's two-seed annual plant (<code>2^20 = 1,048,576</code> plants after 20 years) and the geometrical increase of elephants.
           </p>
           <p>
             Given a verifiable question derived from this verbatim paragraph, we sample <code>K = 4</code> candidate reasoning traces from the current policy.
-            <strong>Rejection Sampling Fine-Tuning (RFT / STaR)</strong> simply discards failed attempts and runs SFT on the winners—simple, but blind to
+            <strong>Rejection Sampling Fine-Tuning (RFT / STaR)</strong> simply discards failed attempts and runs SFT on the winners, simple, but blind to
             <em>why</em> the wrong traces failed. <strong>REINFORCE Leave-One-Out (RLOO)</strong> computes an exact, provably unbiased baseline for each rollout
             <code>i</code> from the mean of the <em>other</em> <code>K - 1</code> rollouts, <code>b_i = (1/(K-1)) Σ_{j≠i} R_j</code>, reinforcing valid derivations
             and actively suppressing arithmetic errors with <strong>zero Critic parameters</strong>.
@@ -424,7 +424,7 @@ dpo_loss(beta=0.10):
 
         <div class="provenance-grid">
           <div class="prov-box"><strong>Where the Data Comes From</strong>Quantitative problems extracted from Darwin's Paragraph 6 (and GSM8K/MATH benchmarks) paired with a deterministic Python verifier checking the final <code>####</code> answer.</div>
-          <div class="prov-box"><strong>How Stage 6 Helps</strong>Eliminates reward-model hacking and human grading bottlenecks—allowing the model to discover multi-step derivations through verifiable trial and error.</div>
+          <div class="prov-box"><strong>How Stage 6 Helps</strong>Eliminates reward-model hacking and human grading bottlenecks, allowing the model to discover multi-step derivations through verifiable trial and error.</div>
         </div>
 
         <div class="book-excerpt">
@@ -468,18 +468,18 @@ dpo_loss(beta=0.10):
             RLOO (Stage 6) removes the Critic, but because it has no importance-sampling clipping, each expensive rollout batch can only be used for
             <strong>one</strong> gradient step. <strong>Group Relative Policy Optimization (GRPO)</strong> (DeepSeekMath / DeepSeek-R1) fuses the best of
             both worlds: it samples a group of <code>G</code> full chain-of-thought completions per prompt, grades them with a verifiable oracle, normalizes
-            their advantages within the group, and runs <strong>multiple inner clipped PPO epochs</strong>—regularized by Schulman's unbiased,
+            their advantages within the group, and runs <strong>multiple inner clipped PPO epochs</strong>, regularized by Schulman's unbiased,
             strictly non-negative <code>k3</code> KL estimator <code>(π_ref/π_θ) - ln(π_ref/π_θ) - 1 ≥ 0</code>.
           </p>
           <p>
-            Recent refinements—<strong>Dr. GRPO</strong> (Liu et al., 2025) and <strong>DAPO</strong> (Yu et al., 2025)—further showed that dividing by
+            Recent refinements, <strong>Dr. GRPO</strong> (Liu et al., 2025) and <strong>DAPO</strong> (Yu et al., 2025), further showed that dividing by
             <code>std(r)</code> over-weights extreme easy/hard prompts and dividing by response length <code>|o_i|</code> subtly rewards rambling wrong answers.
             Use the toggle below to compare classic GRPO z-scores directly against Dr. GRPO's unnormalized group advantages.
           </p>
         </div>
 
         <div class="provenance-grid">
-          <div class="prov-box"><strong>Where the Data Comes From</strong>Multi-step quantitative &amp; ecological problems from Chapter III (e.g., elephant generation compounding &amp; trophic cascade sensitivity) scored in groups of <code>G = 4–16</code> rollouts.</div>
+          <div class="prov-box"><strong>Where the Data Comes From</strong>Multi-step quantitative &amp; ecological problems from Chapter III (e.g., elephant generation compounding &amp; trophic cascade sensitivity) scored in groups of <code>G = 4-16</code> rollouts.</div>
           <div class="prov-box"><strong>How Stage 7 Helps</strong>Cuts RL memory in half (no Critic), reuses every rollout group across multiple clipped epochs, and prevents KL instability via guaranteed non-negative <code>k3</code> divergence.</div>
         </div>
 

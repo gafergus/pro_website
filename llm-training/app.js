@@ -1,4 +1,4 @@
-/* Interactive Monograph Engine — glenferguson.dev/llm-training/ */
+/* Interactive Monograph Engine: glenferguson.dev/llm-training/ */
 (function () {
   var DATA = window.DARWIN_CH3;
   if (!DATA) return;
@@ -132,7 +132,7 @@
     function render() {
       var masked = cb.checked;
       var html =
-        '<div class="status-row"><span class="badge ' + (masked ? '' : 'bad') + '">' + (masked ? 'ASSISTANT-ONLY MASK ACTIVE (-100 ON PROMPT)' : 'UNMASKED — 48% GRADIENT WASTED ON PROMPT') + '</span>' +
+        '<div class="status-row"><span class="badge ' + (masked ? '' : 'bad') + '">' + (masked ? 'ASSISTANT-ONLY MASK ACTIVE (-100 ON PROMPT)' : 'UNMASKED: 48% GRADIENT WASTED ON PROMPT') + '</span>' +
         '<span class="ts">L_SFT = ' + (masked ? '0.1842 (13 response tokens)' : '1.4210 (25 total tokens)') + '</span></div>' +
         '<div class="token-stream" style="margin-bottom:10px;">' +
           promptToks.map(function (t) { return '<span class="tok-pill ' + (masked ? 'masked' : '') + '">' + (masked ? '-100 · ' + t : t) + '</span>'; }).join("") +
@@ -417,7 +417,7 @@
       'margin = beta * gap\n' +
       'print(f"\\nDPO (beta={beta}, gap={gap}) -> margin={margin:+.3f} | L_DPO={math.log(1+math.exp(-margin)):.4f} | grad_w={1/(1+math.exp(margin)):.4f}")\n',
     "05":
-      '# Stage 05: Knowledge Distillation — Forward KL vs Reverse KL vs JSD\n' +
+      '# Stage 05: Knowledge Distillation: Forward KL vs Reverse KL vs JSD\n' +
       'import math\n' +
       'pT = [0.74, 0.16, 0.09, 0.01]  # flowers, plants, clover, wolves\n' +
       'pS = [0.54, 0.12, 0.09, 0.25]  # student hallucinates 0.25 on wolves\n' +
@@ -462,7 +462,7 @@
         pBtns[k].classList.toggle("btn-outline", pBtns[k].getAttribute("data-py") !== currentKey);
       }
       codeEl.value = PY_SCRIPTS[currentKey];
-      outEl.textContent = 'Loaded "' + currentKey + '" — click "Run Python" to execute.';
+      outEl.textContent = 'Loaded "' + currentKey + '": click "Run Python" to execute.';
     });
   }
 
