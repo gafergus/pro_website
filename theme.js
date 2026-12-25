@@ -78,6 +78,13 @@
     }
 
     if (window.GF_INTRO_CONFIG) {
+      if (window.GF_INTRO_CONFIG.img && !document.querySelector(".gf-page-bg")) {
+        var bg = document.createElement("div");
+        bg.className = "gf-page-bg";
+        bg.setAttribute("aria-hidden", "true");
+        bg.style.backgroundImage = 'url("' + window.GF_INTRO_CONFIG.img + '")';
+        document.body.insertBefore(bg, document.body.firstChild);
+      }
       showIntro(window.GF_INTRO_CONFIG, false);
     }
   });
