@@ -1,4 +1,4 @@
-/* Shared Theme (Dark Default + Light Mode) & Global Text-Scale Controller */
+/* Shared Theme (Dark Default + Light Mode) & First-Visit Animated Line-Art Intro Controller */
 (function () {
   var savedTheme = "dark";
   try {
@@ -13,6 +13,57 @@
     btn.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
   }
 
+  function showIntro(cfg, force) {
+    if (!cfg || !cfg.img) return;
+    var key = "gf_seen_intro_" + (cfg.key || "home");
+    var alreadySeen = false;
+    try { alreadySeen = localStorage.getItem(key) === "1"; } catch (e) {}
+    if (alreadySeen && !force) return;
+
+    var overlay = document.createElement("div");
+    overlay.className = "gf-intro-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", cfg.title || "Page intro");
+    overlay.innerHTML =
+      '<div class="gf-intro-frame">' +
+        '<img class="gf-intro-img" src="' + cfg.img + '" alt="' + (cfg.alt || cfg.title || "Line art intro") + '" />' +
+        '<div class="gf-intro-sweep"></div>' +
+      '</div>' +
+      '<div class="gf-intro-caption">' +
+        '<h2>' + (cfg.title || "") + '</h2>' +
+        '<p>' + (cfg.subtitle || "") + '</p>' +
+        '<div class="gf-intro-line"></div>' +
+        '<button type="button" class="gf-intro-skip">Skip</button>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+    try { localStorage.setItem(key, "1"); } catch (e) {}
+
+    var closed = false;
+    function dismiss() {
+      if (closed) return;
+      closed = true;
+      overlay.classList.add("leaving");
+      setTimeout(function () {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, 680);
+    }
+
+    var timer = setTimeout(dismiss, 2700);
+    overlay.addEventListener("click", function () { clearTimeout(timer); dismiss(); });
+    document.addEventListener("keydown", function onEsc(ev) {
+      if (ev.key === "Escape") {
+        clearTimeout(timer);
+        dismiss();
+        document.removeEventListener("keydown", onEsc);
+      }
+    });
+  }
+
+  window.GF_PLAY_INTRO = function () {
+    if (window.GF_INTRO_CONFIG) showIntro(window.GF_INTRO_CONFIG, true);
+  };
+
   document.addEventListener("DOMContentLoaded", function () {
     var toggleBtn = document.getElementById("theme-toggle");
     var current = document.documentElement.getAttribute("data-theme") || "dark";
@@ -24,6 +75,10 @@
         updateToggleLabel(toggleBtn, current);
         try { localStorage.setItem("gf_theme", current); } catch (e) {}
       });
+    }
+
+    if (window.GF_INTRO_CONFIG) {
+      showIntro(window.GF_INTRO_CONFIG, false);
     }
   });
 })();

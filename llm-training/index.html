@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=2026-12-24b" />
-  <link rel="stylesheet" href="../theme.css?v=2026-12-25" />
+  <link rel="stylesheet" href="../theme.css?v=2026-12-25c" />
 </head>
 <body>
   <header class="site-header">
@@ -27,6 +27,7 @@
           <span class="ts" id="global-font-lbl">100%</span>
           <button type="button" class="btn btn-outline btn-small" id="global-font-inc" title="Enlarge page text">A+</button>
           <button type="button" class="mj-pill-btn" id="theme-toggle">☀ Light</button>
+          <button type="button" class="mj-pill-btn" onclick="window.GF_PLAY_INTRO && window.GF_PLAY_INTRO()" title="Replay line-art intro">✦ Intro</button>
         </span>
       </nav>
     </div>
@@ -552,7 +553,15 @@ dpo_loss(beta=0.10):
     </div>
   </footer>
 
-  <script src="../theme.js?v=2026-12-25"></script>
+  <script>
+    window.GF_INTRO_CONFIG = {
+      key: "llm_training_v1",
+      img: "../assets/intro-darwin-mendel.jpg",
+      title: "LLM Training From Scratch",
+      subtitle: "Darwin's Chapter III (Project Gutenberg #1228) Across All 7 Stages"
+    };
+  </script>
+  <script src="../theme.js?v=2026-12-25c"></script>
   <script src="chapter3_data.js?v=2026-12-24"></script>
   <script src="app.js?v=2026-12-24"></script>
 </body>
