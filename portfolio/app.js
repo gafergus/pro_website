@@ -391,7 +391,9 @@
 
     headerEl.innerHTML =
       '<div class="project-header-top"><div><h2>' + r.title + '</h2><p class="project-summary">' + r.summary + '</p></div></div>' +
-      '<div class="tag-row">' + r.tags.map(function (t) { return '<span class="tag">' + t + '</span>'; }).join("") + '</div>';
+      '<div class="tag-row">' + r.tags.map(function (t) { return '<span class="tag">' + t + '</span>'; }).join("") + '</div>' +
+      (window.GF_RENDER_ANIM ? window.GF_RENDER_ANIM(r.id) : '');
+    if (window.GF_MOUNT_ANIMS) window.GF_MOUNT_ANIMS(headerEl);
 
     var tabBtns = document.querySelectorAll(".tab-btn");
     for (var i = 0; i < tabBtns.length; i++) {

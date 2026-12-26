@@ -653,10 +653,206 @@
           glowDot(ctx, lerp(548, 594, ease((p - 0.8) / 0.2)), 134, 6, "#10b981");
         }
       }
+    },
+
+    // 15. PORTFOLIO: AGENTIC BLUEPRINT (5-AGENT + ADD-BACK + SHA-256 LEDGER)
+    "portfolio-agentic": {
+      title: "Agentic Blueprint: 5-Agent Procurement Risk Stack + Add-Back Safety + SHA-256 Ledger",
+      caption: function (p) {
+        if (p < 0.35) return "Invoice with hidden prompt injection enters: PII redactor strips bank account numbers before any LLM call.";
+        if (p < 0.72) return "Even if the LLM is fooled into APPROVE, the deterministic Add-Back layer catches bank drift and forces HOLD (84/84).";
+        return "Final decision is sealed into a tamper-evident SHA-256 hash-chained audit ledger with zero-model replay.";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 7.2) / 7.2;
+        var nodes = [
+          { x: 24, w: 122, title: "INVOICE + PII", sub: "Redact ACCT-#", col: "#38bdf8" },
+          { x: 174, w: 130, title: "5-AGENT ORCH.", sub: "Fooled: APPROVE?", col: "#f43f5e" },
+          { x: 332, w: 162, title: "ADD-BACK LAYER", sub: "84/84 Holds Kept", col: "#f59e0b" },
+          { x: 522, w: 174, title: "SHA-256 LEDGER", sub: "prev -> hash -> HOLD", col: "#10b981" }
+        ];
+        wire(ctx, 146, 132, 174, 132, "#38bdf8");
+        wire(ctx, 304, 132, 332, 132, p >= 0.35 ? "#f59e0b" : "#334155");
+        wire(ctx, 494, 132, 522, 132, p >= 0.72 ? "#10b981" : "#334155");
+
+        nodes.forEach(function (n, idx) {
+          var active = (idx === 0) || (idx === 1 && p >= 0.18) || (idx === 2 && p >= 0.42) || (idx === 3 && p >= 0.72);
+          rrect(ctx, n.x, 82, n.w, 100, 10, active ? n.col + "1c" : "#141822", active ? n.col : "#334155", active ? 2 : 1.2);
+          txt(ctx, n.title, n.x + n.w / 2, 114, { align: "center", weight: "700", size: 11, color: active ? n.col : "#64748b", mono: true });
+          txt(ctx, n.sub, n.x + n.w / 2, 144, { align: "center", size: 10.5, color: active ? "#e5e7eb" : "#64748b", mono: true });
+        });
+
+        // Top badge showing safety metric
+        rrect(ctx, 180, 22, 360, 34, 8, "#10b98118", "#10b98166", 1.2);
+        txt(ctx, "Ablation Verified: 84/84 Holds Kept | pass^5 = 100% | Replayable", 360, 39, { align: "center", size: 10.5, weight: "600", color: "#6ee7b7", mono: true });
+
+        if (p < 0.35) glowDot(ctx, lerp(146, 174, ease(p / 0.35)), 132, 5.5, "#38bdf8");
+        else if (p < 0.72) glowDot(ctx, lerp(304, 332, ease((p - 0.35) / 0.37)), 132, 6, "#f59e0b");
+        else glowDot(ctx, lerp(494, 522, ease((p - 0.72) / 0.28)), 132, 6, "#10b981");
+      }
+    },
+
+    // 16. PORTFOLIO: ENTERPRISE HEALTHCARE ENTITY RESOLUTION (OFFLINE COMPILER + 0 LLM HOT PATH)
+    "portfolio-er": {
+      title: "Enterprise Healthcare EMPI: Offline LLM Compiler -> Zero-LLM 100M+ Hot Path",
+      caption: function (p) {
+        if (p < 0.35) return "Offline (Build Time): LLM compiles schema, blocking rules & hard-negative tests into static YAML. Never called in prod.";
+        if (p < 0.72) return "Production Hot Path (< 1 ms): O(N) Multi-Pass Blocking cuts pairs by 99.9%; Fellegi-Sunter + Hard SSN Veto score candidates.";
+        return "Graph Clustering & Survivorship merge true duplicates while splitting twins (0 LLM calls, REST API + MCP).";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 7.5) / 7.5;
+        // Top offline compiler band
+        rrect(ctx, 28, 22, 664, 58, 10, "#f59e0b16", "#f59e0b88", 1.5);
+        txt(ctx, "OFFLINE BUILD TIME ONLY (NEVER IN PROD)", 46, 42, { weight: "700", size: 10.5, color: "#fbbf24", mono: true });
+        txt(ctx, "LLM Config Compiler -> schema.yaml + blocking_rules.yaml + hard_negatives.json", 46, 63, { size: 11, color: "#fde68a", mono: true });
+        wire(ctx, 360, 80, 360, 120, "#f59e0b", true);
+
+        // Bottom production hot path
+        rrect(ctx, 28, 120, 664, 134, 12, "#10b98110", "#10b98188", 1.8);
+        txt(ctx, "PRODUCTION HOT PATH: 100M+ RECORDS | 0 LLM CALLS | < 1 ms LATENCY", 46, 140, { weight: "700", size: 10.5, color: "#10b981", mono: true });
+
+        var stages = [
+          { x: 46, w: 138, t: "O(N) Blocking", s: "99.9% pruned", c: "#38bdf8" },
+          { x: 206, w: 156, t: "Fellegi-Sunter", s: "+ Hard SSN Veto", c: "#10b981" },
+          { x: 384, w: 138, t: "Graph Cluster", s: "Survivorship", c: "#a78bfa" },
+          { x: 544, w: 130, t: "API + MCP", s: "Golden EMPI", c: "#10b981" }
+        ];
+        wire(ctx, 184, 200, 206, 200, "#38bdf8");
+        wire(ctx, 362, 200, 384, 200, "#10b981");
+        wire(ctx, 522, 200, 544, 200, "#a78bfa");
+
+        stages.forEach(function (st, idx) {
+          var on = p >= 0.2 + idx * 0.18;
+          rrect(ctx, st.x, 162, st.w, 76, 9, on ? st.c + "20" : "#141822", on ? st.c : "#334155", on ? 1.8 : 1.2);
+          txt(ctx, st.t, st.x + st.w / 2, 188, { align: "center", weight: "700", size: 11.5, color: on ? st.c : "#64748b", mono: true });
+          txt(ctx, st.s, st.x + st.w / 2, 214, { align: "center", size: 10.5, color: on ? "#e5e7eb" : "#64748b" });
+        });
+
+        var dotX = lerp(60, 650, ease(p));
+        glowDot(ctx, dotX, 200, 5.5, "#10b981");
+      }
+    },
+
+    // 17. PORTFOLIO: VIA IRB PRE-REVIEW PIPELINE
+    "portfolio-via": {
+      title: "VIA: Deterministic 6-Stage IRB Pre-Review Pipeline (Advisory, Cited to 45 CFR 46)",
+      caption: function (p) {
+        if (p < 0.4) return "Stages 1-3: Parse IRB protocol & consent, run HIPAA Safe Harbor De-ID, and check Common Rule jurisdiction.";
+        if (p < 0.78) return "Stages 4-5: Walk pinned 45 CFR 46.116 criteria; every advisory finding quotes exact document text and regulation section.";
+        return "Stage 6: Human IRB analyst reviews grounded findings and owns every formal disposition (never auto-decided).";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 7.2) / 7.2;
+        var cols = [
+          { x: 26, w: 148, h: "STAGES 1-2", b: "Parse + HIPAA De-ID", c: "#38bdf8" },
+          { x: 198, w: 148, h: "STAGES 3-4", b: "Jurisdiction + Path", c: "#a78bfa" },
+          { x: 370, w: 158, h: "STAGE 5", b: "45 CFR 46 Citations", c: "#f59e0b" },
+          { x: 552, w: 142, h: "STAGE 6", b: "Analyst Owns Call", c: "#10b981" }
+        ];
+        wire(ctx, 174, 118, 198, 118, "#38bdf8");
+        wire(ctx, 346, 118, 370, 118, "#a78bfa");
+        wire(ctx, 528, 118, 552, 118, "#f59e0b");
+
+        cols.forEach(function (c, idx) {
+          var on = p >= idx * 0.24;
+          rrect(ctx, c.x, 74, c.w, 88, 10, on ? c.c + "20" : "#141822", on ? c.c : "#334155", on ? 2 : 1.2);
+          txt(ctx, c.h, c.x + c.w / 2, 102, { align: "center", weight: "700", size: 11, color: on ? c.c : "#64748b", mono: true });
+          txt(ctx, c.b, c.x + c.w / 2, 130, { align: "center", size: 10.5, color: on ? "#e5e7eb" : "#64748b" });
+        });
+
+        rrect(ctx, 74, 194, 572, 54, 10, "#141822", "#f59e0b66", 1.4);
+        txt(ctx, "GROUNDED FINDING: 45 CFR 46.116(b)(8) Voluntary Withdrawal -> Missing in Consent Form", 360, 214, { align: "center", size: 11, weight: "600", color: "#fbbf24", mono: true });
+        txt(ctx, "Advisory Only · Pinned Prompt Version · Full Analyst Audit Trail", 360, 234, { align: "center", size: 10, color: "#94a3b8" });
+
+        glowDot(ctx, lerp(40, 675, ease(p)), 118, 5.5, "#10b981");
+      }
+    },
+
+    // 18. PORTFOLIO: LLM TRAINING HANDBOOK (7-STAGE PIPELINE)
+    "portfolio-llm": {
+      title: "LLM Training Handbook: One Book Flowing Through All 7 Stages (Pre-training to GRPO)",
+      caption: function (p) {
+        if (p < 0.45) return "Part I (Stages 1-3): Raw Book BPE Pre-training -> SFT Assistant-Only Masking -> RLHF (Bradley-Terry RM + PPO-Clip).";
+        return "Part II (Stages 4-7): LoRA & DPO -> Reverse-KL Distillation -> Verifiable RFT/RLOO -> Critic-Free GRPO + Schulman k3 KL.";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 7.5) / 7.5;
+        var st = [
+          { x: 24, lbl: "01 Pretrain", sub: "Next-Token", c: "#38bdf8" },
+          { x: 122, lbl: "02 SFT", sub: "-100 Mask", c: "#10b981" },
+          { x: 220, lbl: "03 RLHF", sub: "RM + PPO", c: "#f59e0b" },
+          { x: 318, lbl: "04 LoRA", sub: "+ DPO", c: "#a78bfa" },
+          { x: 416, lbl: "05 Distill", sub: "Rev-KL", c: "#f43f5e" },
+          { x: 514, lbl: "06 RLOO", sub: "Oracle", c: "#38bdf8" },
+          { x: 612, lbl: "07 GRPO", sub: "k3 >= 0", c: "#10b981" }
+        ];
+        var activeIdx = Math.min(6, Math.floor(p * 7));
+        for (var i = 0; i < st.length; i++) {
+          if (i < st.length - 1) wire(ctx, st[i].x + 84, 134, st[i + 1].x, 134, i < activeIdx ? "#10b981" : "#334155");
+          var on = i <= activeIdx;
+          rrect(ctx, st[i].x, 90, 84, 88, 9, on ? st[i].c + "22" : "#141822", on ? st[i].c : "#334155", i === activeIdx ? 2.2 : 1.2);
+          txt(ctx, st[i].lbl, st[i].x + 42, 120, { align: "center", weight: "700", size: 10.5, color: on ? st[i].c : "#64748b", mono: true });
+          txt(ctx, st[i].sub, st[i].x + 42, 146, { align: "center", size: 10, color: on ? "#e5e7eb" : "#64748b" });
+        }
+        rrect(ctx, 150, 212, 420, 38, 8, "#10b98118", "#10b98166", 1.2);
+        txt(ctx, "Runnable PyTorch on Apple MPS, CUDA & CPU + In-Browser Pyodide", 360, 231, { align: "center", size: 10.5, weight: "600", color: "#6ee7b7", mono: true });
+        glowDot(ctx, lerp(66, 654, ease(p)), 134, 6, "#10b981");
+      }
+    },
+
+    // 19. PORTFOLIO: AGENT FRAMEWORK EXAMPLES (MULTI-AGENT CENSUS CHOROPLETH)
+    "portfolio-census": {
+      title: "Agent Framework Examples: Multi-Agent US Census Density Choropleth Pipeline",
+      caption: function (p) {
+        if (p < 0.4) return "Data Agent fetches US Census state population + land area and computes persons/sq-mi density cleanly.";
+        if (p < 0.75) return "Map Agent joins FIPS codes to state polygons and renders an interactive Choropleth heatmap.";
+        return "Verifier Agent checks all 50 states + DC are non-null and palette bounds match before publishing.";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 6.8) / 6.8;
+        var agents = [
+          { x: 26, w: 146, t: "CENSUS AGENT", s: "Pop / Area API", c: "#38bdf8" },
+          { x: 198, w: 146, t: "GEO JOINER", s: "FIPS -> Polygons", c: "#a78bfa" },
+          { x: 370, w: 146, t: "MAP RENDERER", s: "Choropleth SVG", c: "#10b981" },
+          { x: 542, w: 152, t: "VERIFIER AGENT", s: "50 States + DC OK", c: "#f59e0b" }
+        ];
+        wire(ctx, 172, 128, 198, 128, "#38bdf8");
+        wire(ctx, 344, 128, 370, 128, "#a78bfa");
+        wire(ctx, 516, 128, 542, 128, "#10b981");
+
+        agents.forEach(function (a, idx) {
+          var on = p >= idx * 0.24;
+          rrect(ctx, a.x, 78, a.w, 100, 10, on ? a.c + "20" : "#141822", on ? a.c : "#334155", on ? 2 : 1.2);
+          txt(ctx, a.t, a.x + a.w / 2, 110, { align: "center", weight: "700", size: 11, color: on ? a.c : "#64748b", mono: true });
+          txt(ctx, a.s, a.x + a.w / 2, 140, { align: "center", size: 10.5, color: on ? "#e5e7eb" : "#64748b" });
+        });
+
+        // Mini density color scale legend at bottom
+        var palette = ["#064e3b", "#047857", "#10b981", "#34d399", "#6ee7b7"];
+        for (var k = 0; k < palette.length; k++) {
+          rrect(ctx, 210 + k * 60, 210, 52, 22, 4, palette[k], "rgba(255,255,255,0.2)", 1);
+        }
+        txt(ctx, "Low Density (AK)", 196, 221, { align: "right", size: 10, color: "#94a3b8", mono: true });
+        txt(ctx, "High Density (NJ / DC)", 524, 221, { align: "left", size: 10, color: "#6ee7b7", mono: true });
+        glowDot(ctx, lerp(40, 675, ease(p)), 128, 5.5, "#10b981");
+      }
     }
   };
 
   var WIKI_MAP = {
+    "business-problems-to-agents": "vendors",
+    "agentic-blueprint": "portfolio-agentic",
+    "enterprise-er-and-agentic-decisions": "portfolio-er",
+    "irb-explorer": "portfolio-via",
+    "llm-training-handbook": "portfolio-llm",
+    "distilling_sparse_data_SLM": "distillation",
+    "agent-framework-examples": "portfolio-census",
     "harness-contracts": "contract",
     "harness-memory-state": "memory",
     "harness-loops": "loops",
