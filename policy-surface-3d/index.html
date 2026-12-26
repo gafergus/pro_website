@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Policy Surface 3D: Interactive LLM Training &amp; Equations Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="canvas-root"></div>
+
+  <!-- Top Bar & Stage Selector -->
+  <header id="hud-top" class="hud-top hidden">
+    <div class="brand-cluster">
+      <a class="stage-pill" href="../" style="text-decoration:none;color:#e2e8f0;">← Home</a>
+      <a class="stage-pill" href="../llm-training/" style="text-decoration:none;color:#7dd3fc;">LLM Training</a>
+      <div class="brand-title">LLM TRAINING <span>3D LAB</span></div>
+      <div class="stage-pills" id="stage-pills">
+        <button class="stage-pill active" data-stage="0">01 · Pre-training (MLE)</button>
+        <button class="stage-pill" data-stage="1">02 · PPO-Clip</button>
+        <button class="stage-pill" data-stage="2">03 · RLHF &amp; KL Penalty</button>
+        <button class="stage-pill" data-stage="3">04 · GRPO &amp; k3 KL</button>
+      </div>
+    </div>
+
+    <div class="right-cluster">
+      <div class="score-pill">
+        <span class="lbl">GOAL</span>
+        <strong id="hud-progress">0 / 5</strong>
+      </div>
+      <div class="score-pill">
+        <span class="lbl">SCORE</span>
+        <strong id="hud-score">0</strong>
+      </div>
+      <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)">🔊</button>
+      <button id="btn-reset" class="icon-btn" title="Reset Stage (R)">↺</button>
+    </div>
+  </header>
+
+  <!-- Live Callout Banner -->
+  <div id="callout" class="callout"></div>
+
+  <!-- Left Floating Practitioner Controls Panel -->
+  <aside id="hud-left" class="glass-panel hud-left hidden">
+    <div class="panel-kicker" id="mission-kicker">STAGE 01 · PRE-TRAINING</div>
+    <h2 id="mission-title">Cross-Entropy Loss &amp; Learning Rate</h2>
+    <p id="mission-desc">Tune your optimizer hyperparameters and take gradient steps to reach the low-perplexity minimum.</p>
+
+    <div class="param-box">
+      <div class="param-head">
+        <span id="param1-name">Learning Rate (η)</span>
+        <strong id="param1-val">0.28</strong>
+      </div>
+      <input type="range" id="param1-slider" min="0.06" max="0.96" step="0.02" value="0.28" />
+      <div class="param-hint" id="param1-hint">Q / E or drag. Scales the step -η·∇L.</div>
+    </div>
+
+    <div class="param-box">
+      <div class="param-head">
+        <span id="param2-name">Momentum (μ)</span>
+        <strong id="param2-val">0.85</strong>
+      </div>
+      <input type="range" id="param2-slider" min="0.50" max="0.98" step="0.02" value="0.85" />
+      <div class="param-hint" id="param2-hint">Smooths gradient noise across steps.</div>
+    </div>
+
+    <div class="toggle-row hidden" id="dr-grpo-row">
+      <label>
+        <input type="checkbox" id="chk-dr-grpo" />
+        <span><strong>Dr. GRPO Mode</strong> (remove / σ_r division)</span>
+      </label>
+    </div>
+
+    <div class="cause-effect" id="cause-effect">
+      <strong>Live Effect:</strong> Balanced η glides smoothly into the minimum without oscillating.
+    </div>
+
+    <div class="action-hint">
+      <kbd>WASD</kbd> / <kbd>Arrows</kbd> Move Policy &nbsp;·&nbsp; <kbd>SPACE</kbd> Step / Sample
+    </div>
+    <button id="btn-action" class="action-btn">TAKE GRADIENT STEP [SPACE]</button>
+  </aside>
+
+  <!-- Bottom Live Equations & Plugged-In Values HUD -->
+  <section id="hud-math" class="glass-panel hud-math hidden">
+    <div class="eq-grid">
+      <div class="eq-box">
+        <div class="eq-lbl">SYMBOLIC EQUATION</div>
+        <div class="eq-katex" id="eq-symbolic"></div>
+      </div>
+      <div class="eq-box plugged">
+        <div class="eq-lbl">LIVE PLUGGED-IN VALUES (UPDATES AS YOU CHANGE PARAMETERS)</div>
+        <div class="eq-live" id="eq-plugged"></div>
+      </div>
+    </div>
+    <div class="math-metrics" id="math-metrics"></div>
+  </section>
+
+  <!-- Start Modal -->
+  <div id="overlay-start" class="overlay">
+    <div class="modal">
+      <div class="kicker">INTERACTIVE 3D LLM TRAINING &amp; EQUATIONS LAB</div>
+      <h1>POLICY SURFACE <span>3D</span></h1>
+      <p class="lead">
+        Learn how LLM training hyperparameters actually change the math.
+        Adjust <strong>learning rate (η)</strong>, <strong>PPO clip (ε)</strong>, <strong>KL penalty (β)</strong>, and <strong>GRPO group size (G)</strong> in real time and watch both the <strong>live equations</strong> and the <strong>3D optimization surface</strong> respond immediately.
+      </p>
+      <div class="stage-preview-grid">
+        <div class="sp-card"><strong>01 · Pre-training (MLE)</strong><span>Tune η and momentum μ to minimize L_CE = -ln(p_θ) without diverging.</span></div>
+        <div class="sp-card"><strong>02 · PPO-Clip</strong><span>Adjust clip ε and step scale to see when min(ρA, clip(ρ)A) clamps updates.</span></div>
+        <div class="sp-card"><strong>03 · RLHF &amp; KL Penalty</strong><span>Tune β to maximize r_φ - β·D_KL without falling into reward hacking.</span></div>
+        <div class="sp-card"><strong>04 · GRPO &amp; k3 KL</strong><span>Change group size G, temperature τ, and Dr. GRPO to see advantage normalization &amp; k3 ≥ 0.</span></div>
+      </div>
+      <button id="btn-start" class="primary-btn">START INTERACTIVE LAB</button>
+    </div>
+  </div>
+
+  <!-- Stage Clear Insight Modal -->
+  <div id="overlay-clear" class="overlay hidden">
+    <div class="modal compact">
+      <div class="kicker" id="clear-kicker">STAGE COMPLETE</div>
+      <h2 id="clear-title">Stage Complete</h2>
+      <div class="insight-box">
+        <div class="insight-lbl">KEY TAKEAWAY: WHAT CHANGING THE PARAMETERS DID TO THE EQUATION</div>
+        <p id="clear-insight"></p>
+      </div>
+      <div class="btn-row">
+        <button id="btn-next-stage" class="primary-btn">NEXT STAGE →</button>
+        <button id="btn-replay-stage" class="secondary-btn">REPLAY</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
