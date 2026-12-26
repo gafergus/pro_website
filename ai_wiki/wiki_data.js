@@ -21,37 +21,157 @@ window.WIKI_CATEGORIES = [
 ];
 
 window.WIKI_SEED = [
-  // ===================== HARNESS ENGINEERING =====================
+  // ===================== HARNESS ENGINEERING (5 CORE PILLARS + VENDORS + EVALS) =====================
   {
-    id: "harness-architecture-11-lessons",
-    title: "Harness Engineering: Contracts, Memory, Loops, Graphs and Recovery",
+    id: "harness-contracts",
+    title: "1. Contracts: Requirements vs. Hypotheses & Terminal States",
     category: "Harness Engineering",
-    tags: ["harness", "contracts", "memory", "loops", "graphs", "reconciliation", "v3.0"],
-    lastEdited: "2026-12-25",
+    tags: ["harness", "contract", "requirements", "hypotheses", "terminal-states", "v3.0"],
+    lastEdited: "2026-12-26",
     content:
-      "An AI agent can pass its unit tests and still fail the underlying business task. It can make a sound decision on stale facts, rewrite working code when a test database fails to boot, or duplicate an external side effect after a network timeout. Prompting alone cannot fix these failures because they originate outside the language model's next-token distribution. **Harness Engineering** is the discipline of constructing the deterministic runtime, state layer, permission boundaries, verification loops, and recovery protocols around the model so that multi-step work remains inspectable, recoverable, and auditable.\n\n" +
-      "## Formal Control-Loop Model\n\n" +
-      "A governed agent run is a constrained state machine over `(Contract, TaskState, History, Memory)`. Let $B = (B_{\\text{tools}}, B_{\\text{fail}}, B_{\\text{cost}})$ denote hard runtime budgets (for example, 40 tool calls, 3 consecutive test failures before forced root-cause analysis, and $2.50 max token cost). At step $t$, the harness projects a minimal working context $C_t = \\Pi(\\text{Contract}, S_t, M_t)$ and validates every tool call $a_t$ against a permission tier $T(a_t) \\in \\{0, 1, 2\\}$:\n\n" +
-      "$$S_{t+1} = \\mathcal{F}\\bigl(S_t,\\; \\mathrm{Gate}(a_t, T),\\; \\mathrm{Envelope}(o_t)\\bigr), \\qquad \\text{Terminate} \\in \\{\\text{SUCCESS},\\; \\text{BLOCKED},\\; \\text{BUDGET\\_EXHAUSTED},\\; \\text{STALLED}\\}.$$\n\n" +
-      "## Core Architectural Pillars\n\n" +
-      "- **Machine-Readable Contract (`CONTRACT.yaml`):** Separates immutable `requirements`, `constraints`, and `acceptance` criteria from mutable `working_hypotheses`. An agent may revise a hypothesis when evidence contradicts it, but any change to a requirement is an explicit escalation boundary.\n" +
-      "- **Structured Tool-Failure Envelope:** Every tool or verification hook emits `{status, step, reason, checks_executed, log_ref}` where `status` distinguishes `environment_failure` (such as a port collision or dead container) from `application_failure` (a genuine code defect) and `policy_block`. Full logs remain on disk via `log_ref` rather than flooding the context window.\n" +
-      "- **Four-Way State Separation:** Context (current prompt window), Task State (`TASK_STATE.yaml` storing `confirmed`, **`rejected` hypotheses with evidence**, `next`, and `unverified`), Long-Term Memory (SQLite FTS5 with `scope`, `provenance`, and `expires_at` TTL), and Event History (append-only audit trail).\n" +
-      "- **Compact Handoffs and Partial Returns:** Subagents exchange `HANDOFF_PACKAGE.yaml` (artifact SHA plus criteria, never full chat transcripts). When documentation fails review while code and tests pass, a `REJECTION_RETURN.yaml` returns only the failing unit so verified code is locked from accidental regressions.\n" +
-      "- **Reconciliation Recovery and Approval Packets:** External writes move through `Planned -> Submitted -> Outcome_Unknown -> Confirmed`. On timeout in `Outcome_Unknown`, the harness queries the target system with an idempotency key before retrying. Every eval pass is bound to `verified_commit_sha`, and Tier-2 human approvals require an evidence-backed Approval Packet (`exact_action`, `artifact_sha`, `supporting_evidence`, `remaining_uncertainty`, `rollback_plan`).\n\n" +
-      "## Worked Technical Example: Mixed-Case Login Bug\n\n" +
-      "Suppose an agent is tasked with fixing a bug where `Alice@Corp.com` fails to sign in. On attempt 1, the test suite exits with status 1 because Postgres failed to start on port 5432. Without a failure envelope, the agent blindly edits `auth.py`. With a v3.0 harness, the tool returns `{\"status\": \"environment_failure\", \"step\": \"start_test_db\", \"checks_executed\": 0, \"log_ref\": \"runs/db.log\"}`, so the agent restarts Postgres instead of mutating code. Next, it tests whether trailing whitespace causes the bug; the test passes, so `TASK_STATE.yaml` records `rejected: {hypothesis: 'whitespace', evidence: 'test_ws passed'}`. Even if the session compacts or crashes, the resumed agent never re-tests whitespace, isolates email lowercasing at the lookup boundary, verifies `verified_commit_sha = a91f3c2`, and emits a `SUCCESS` packet.",
+      "A vague prompt such as 'fix the login bug' leaves every consequential engineering decision undefined: Which behavior is broken? Which existing guarantees must stay untouched? Is the agent permitted to alter the database schema? Does 'done' mean a diff exists, unit tests pass, or the reported bug was reproduced first and then eliminated? **A Machine-Readable Contract (`CONTRACT.yaml`)** turns an ambiguous request into an evaluable specification that both the agent and deterministic verification gates can check.\n\n" +
+      "## Formal Contract Specification and Escalation Boundary\n\n" +
+      "Partition the run specification into an immutable requirement set $\\mathcal{R} = (\\text{Objective}, \\text{Constraints}, \\text{Acceptance})$ and a mutable working-hypothesis set $\\mathcal{H}_t$ at step $t$. The harness enforces two invariants on every state transition $t \\to t+1$:\n\n" +
+      "$$\\mathcal{R}_{t+1} = \\mathcal{R}_t \\quad (\\text{immutable without human sign-off}), \\qquad \\mathcal{H}_{t+1} = \\mathrm{Revise}(\\mathcal{H}_t, e_t) \\quad (\\text{mutable on new evidence } e_t).$$\n\n" +
+      "Whenever a proposed edit requires relaxing a constraint $c \\in \\mathcal{R}$ (for example, adding a database migration when schema changes are forbidden), the agent has crossed a **decision boundary**. Rather than silently absorbing the change into a revised plan, the harness halts and transitions to an explicit terminal state:\n\n" +
+      "$$\\text{TerminalState} \\in \\{\\text{SUCCESS},\\; \\text{BLOCKED},\\; \\text{BUDGET\\_EXHAUSTED},\\; \\text{STALLED}\\}.$$\n\n" +
+      "## Why Over-Specifying Implementation Plans Fails\n\n" +
+      "- **Requirements define what must be true:** Objective, constraints, acceptance checks, and delivery artifact format.\n" +
+      "- **Hypotheses describe how the agent currently expects to achieve it:** A pre-written file list before investigation often omits the true root cause and turns an early guess into a rigid mandate.\n" +
+      "- **Incomplete work is first-class:** Collapsing `BLOCKED`, `BUDGET_EXHAUSTED`, and `SUCCESS` into a single 'finished' string destroys auditability and hides silent failures.\n\n" +
+      "## Worked Technical Example: Mixed-Case Email Login Contract\n\n" +
+      "An agent receives `CONTRACT.yaml` with `objective: Existing users sign in regardless of email capitalization`, `constraints: [Preserve public API, Do not alter DB schema, Preserve SSO]`, and `acceptance: [Reproduce failure before editing code, Reproduction passes after fix, Auth + SSO suites pass]`. During investigation, the agent first hypothesizes a database collation migration (`H1`). Because `H1` violates the immutable constraint `Do not alter DB schema`, the contract gate blocks it before any migration file is written. The agent revises its hypothesis to `H2` (normalize email case at the authentication service lookup boundary), satisfies all three acceptance checks, and emits `SUCCESS` with the verified diff.",
     mbaContent:
       "## Plain English Summary\n\n" +
-      "If you hire a brilliant new operations manager and give them no job description, no spending limit, no expense receipts, and no way to tell whether a shipment failed because the warehouse was closed or because the product was defective, they will make expensive mistakes. **Harness Engineering** is the operating system you build around an AI agent so you can safely delegate multi-step work without babysitting every click.\n\n" +
+      "If you hire a contractor and simply say 'fix the lobby,' you might come back to find they knocked down a load-bearing wall and went triple over budget. A **Contract** is the clear, written scope of work you give an AI agent before it starts: what 'done' looks like, what it is strictly forbidden to touch, and how it must report back if it gets stuck.\n\n" +
       "## Real-World Business Analogy\n\n" +
-      "Think of a **commercial airline cockpit combined with corporate internal controls**. The pilot (the AI model) brings reasoning and judgment. The checklist, flight recorder, fuel gauges, and spending authorization limits (the Harness) ensure that one bad guess never causes a crash, a duplicate wire transfer, or an unapproved contract change.\n\n" +
-      "## Worked Business Example: Preventing Duplicate Vendor Payouts and Wasted Hours\n\n" +
-      "Imagine an accounts-payable AI agent processing 500 vendor invoices per week at $150 per hour of senior analyst oversight. In Month 1 without a harness, a banking API times out 4 times a month; the agent assumes the payment failed and submits it a second time, creating 4 duplicate payouts averaging $12,000 each ($48,000 cash-flow exposure plus 12 hours of recovery work). On top of that, when a database maintenance window interrupts a run, the agent burns 30 minutes and $18 in API tokens re-investigating hypotheses it already ruled out.\n\n" +
-      "With a v3.0 harness in place: (1) every external payment carries an idempotency key and checks the bank ledger before retrying, driving duplicate payouts from 4 to **0**; (2) environment outages are labeled clearly so the agent pauses instead of rewriting accounting rules; (3) rejected hypotheses are saved in a durable task sheet so restarts pick up immediately; and (4) any payment above $25,000 pauses with a crisp 1-page Approval Packet showing the exact invoice, supporting evidence, remaining risk, and rollback path. Review time drops from 15 minutes per exception to 90 seconds, saving roughly $65,000 per year in analyst time while eliminating duplicate-payment risk.\n\n" +
+      "Think of a **Statement of Work (SOW) with Change-Order Controls**. A consulting team is free to change its working theories as it investigates a client problem (hypotheses), but it cannot quietly change the budget, deadline, or compliance boundaries (requirements) without a formal sign-off.\n\n" +
+      "## Worked Business Example: Stopping Unauthorized Schema and Pricing Changes\n\n" +
+      "Suppose an operations team asks an AI agent to fix a checkout bug affecting enterprise customers with mixed-case email addresses. Without a contract, the agent decides the fastest fix is to alter the production customer database table, triggering a 45-minute checkout outage during peak hours (costing $90,000 in lost orders) and reporting 'Task complete!'\n\n" +
+      "With a Contract in place: (1) 'Do not modify production database schema' is locked as an immutable rule; (2) the agent must first prove it can reproduce the bug before touching any live code; and (3) if the only fix truly required a schema change, the agent stops cleanly with status `BLOCKED` and escalates to a human engineer. Outage risk drops to zero, and leadership always sees the difference between 'verified complete' and 'paused waiting for approval.'\n\n" +
       "## Questions to Ask Your Team\n\n" +
-      "- When our AI agent hits a timeout on an external system, does it verify what actually happened before retrying?\n" +
-      "- Are we distinguishing 'unfinished because blocked' from 'finished and verified' in our reporting?"
+      "- Do our AI agents separate non-negotiable business rules from temporary working guesses?\n" +
+      "- Do our dashboards distinguish 'verified complete' from 'stopped due to budget or blocker'?"
+  },
+  {
+    id: "harness-memory-state",
+    title: "2. Memory, Task State, Context & Event History",
+    category: "Harness Engineering",
+    tags: ["harness", "memory", "task-state", "context-engineering", "rejected-hypotheses", "v3.0"],
+    lastEdited: "2026-12-26",
+    content:
+      "Treating the LLM context window as the only storage layer guarantees two failure modes on long tasks: **context amnesia** (after compaction or crash, the agent re-runs the exact same failed hypothesis) and **context pollution** (stale deployment facts and raw 10,000-line logs crowd out current instructions). Production harnesses enforce strict **four-way state separation**.\n\n" +
+      "## Formal Projection of Working Context\n\n" +
+      "Rather than feeding an ever-growing transcript, the harness constructs the model's step-$t$ working context $C_t$ as a bounded projection over four distinct stores:\n\n" +
+      "$$C_t = \\Pi_k\\bigl(\\text{Contract},\\; S_t,\\; \\mathrm{Retrieve}(M,\\; q_t,\\; \\tau_{\\text{TTL}} > t_{\\text{now}}),\\; \\mathrm{Tail}(H, m)\\bigr), \\qquad |C_t| \\le W_{\\max}.$$\n\n" +
+      "- **1. Context Window ($C_t$):** Ephemeral working view assembled fresh for the current decision (active contract, relevant files, concise summary).\n" +
+      "- **2. Durable Task State (`TASK_STATE.yaml`, $S_t$):** Structured, versioned record of where this specific task stands: `phase`, `confirmed` facts, **`rejected` hypotheses with supporting evidence**, `next` actions, and `unverified` risks. Storing rejected hypotheses is critical because restarting from the same symptoms almost always regenerates the same wrong first guess.\n" +
+      "- **3. Scoped Long-Term Memory ($M$):** Cross-task knowledge (e.g., SQLite FTS5) where every entry carries `scope` (`global`, `repo`, or `task`), `provenance` (commit SHA or doc source), and `expires_at` TTL so stale operational claims automatically expire instead of poisoning future runs.\n" +
+      "- **4. Append-Only Event History ($H$):** Complete immutable log of every tool call, exit code, and raw output on disk, referenced by `log_ref` pointers so full traces are auditable without bloating $C_t$.\n\n" +
+      "## Ownership and Concurrency Discipline\n\n" +
+      "When multiple workers operate on shared task state, a single coordinator owns writes to `TASK_STATE.yaml` while workers emit structured proposed patches (or use optimistic version locks) so concurrent updates never silently overwrite one another.\n\n" +
+      "## Worked Technical Example: Surviving a Mid-Run Compaction Without Repeating Dead Ends\n\n" +
+      "An agent debugging mixed-case login first tests whether trailing whitespace causes the failure. The test passes, proving whitespace is not the cause, so the harness writes `rejected: [{hypothesis: 'whitespace trim bug', evidence: 'test_ws passed in runs/t1.log'}]` to `TASK_STATE.yaml`. Twenty tool calls later, the session compacts. When the new context window opens, it loads `TASK_STATE.yaml` (180 tokens instead of a 42,000-token chat transcript), immediately sees whitespace was already ruled out, and jumps straight to inspecting case normalization at the auth boundary.",
+    mbaContent:
+      "## Plain English Summary\n\n" +
+      "Humans do not keep every email, every receipt, and every company policy memorized in their head at once. We keep a clean desk for today's task (Context), a project status sheet noting what we already tried (Task State), a company wiki with expiration dates (Long-Term Memory), and a filing cabinet for audits (Event History). **Four-Way State Separation** gives AI agents that exact same organizational discipline.\n\n" +
+      "## Real-World Business Analogy\n\n" +
+      "Think of a **hospital shift handoff chart**. The incoming doctor does not read 400 pages of raw monitor logs or repeat a lab test that already came back negative two hours ago. They read a concise 1-page chart showing confirmed vitals, ruled-out diagnoses, and pending checks, while full lab records remain archived if needed.\n\n" +
+      "## Worked Business Example: Cutting Wasted API Spend and Investigation Time by 60%\n\n" +
+      "An enterprise engineering team runs autonomous bug-triage agents on complex customer escalations. Without structured Task State and Memory TTLs, two things happen every week: (1) whenever a long session resets, the agent spends 15 to 25 minutes and $12 in tokens re-testing the exact same dead-end theories it already disproved; and (2) an outdated pricing-tier note from 6 months ago stays in global memory and causes wrong triage recommendations.\n\n" +
+      "By separating Task State (recording every ruled-out theory with proof), adding automatic expiration dates to operational memory, and archiving raw logs to disk, average investigation cost drops from $22 to **$8.50 per ticket**, resolution time falls by 55%, and stale-memory errors drop to zero.\n\n" +
+      "## Questions to Ask Your Team\n\n" +
+      "- When an agent session resets or hands off work, does it remember which theories were already disproved?\n" +
+      "- Do entries in our agent memory have expiration dates and owners, or do old facts linger forever?"
+  },
+  {
+    id: "harness-loops",
+    title: "3. Evidence-Driven Loops, Failure Envelopes & Anti-Doom-Loop Breakers",
+    category: "Harness Engineering",
+    tags: ["harness", "loops", "failure-envelope", "budgets", "anti-doom-loop", "v3.0"],
+    lastEdited: "2026-12-26",
+    content:
+      "Every iterative agent runs a corrective loop: `Produce -> Check -> Interpret Failure -> Correct -> Check Again`. The quality of that loop depends almost entirely on two things: **diagnostic fidelity of the check** and **explicit stopping conditions**.\n\n" +
+      "## Structured Tool-Failure Envelope\n\n" +
+      "Returning a bare string like `'command failed (exit 1)'` forces the model to guess whether its code is wrong or the test container failed to boot. A production harness wraps every tool and test runner in a typed Failure Envelope:\n\n" +
+      "`{\"status\": \"environment_failure\", \"step\": \"start_test_db\", \"reason\": \"port_5432_unavailable\", \"checks_executed\": 0, \"log_ref\": \"runs/db_01.log\"}`\n\n" +
+      "Distinguishing `environment_failure`, `application_failure`, and `policy_block` prevents the agent from mutating production code to 'fix' a dead database or expired credential.\n\n" +
+      "## Formal Stopping Conditions and Anti-Doom-Loop Circuit Breakers\n\n" +
+      "Define a hard runtime budget vector $B = (B_{\\text{tools}}, B_{\\text{fail}}, B_{\\text{cost}})$ and a progress metric $\\Delta_t$ appropriate to the phase (acceptance checks passed for implementation; hypotheses confirmed or rejected for investigation). The loop terminates as soon as any stopping predicate triggers:\n\n" +
+      "$$\\text{Stop}(t) = \\begin{cases} \\text{SUCCESS} & \\text{if } \\forall a \\in \\mathcal{R}_{\\text{acc}},\\; \\mathrm{Pass}(a) = 1, \\\\ \\text{BUDGET\\_EXHAUSTED} & \\text{if } n_{\\text{tools}} \\ge B_{\\text{tools}} \\;\\lor\\; \\text{cost} \\ge B_{\\text{cost}}, \\\\ \\text{STALLED} & \\text{if } n_{\\text{consec\\_fail}} \\ge B_{\\text{fail}} \\;\\lor\\; \\Delta_{[t-k:t]} = 0. \\end{cases}$$\n\n" +
+      "When $n_{\\text{consec\\_fail}} \\ge 3$ (the **anti-doom-loop breaker**), the harness forbids another blind edit to the same file and forces an explicit Root-Cause Analysis (RCA) step: inspect the environment, re-read the contract, or escalate with evidence.\n\n" +
+      "## Worked Technical Example: Environment Failure vs. Regression\n\n" +
+      "On attempt 1 of the login fix, Postgres is down (`checks_executed: 0`, `status: environment_failure`). The harness restarts the test DB without counting a code-failure strike. On attempt 2, the mixed-case login test passes, but the envelope reports `{\"status\": \"application_failure\", \"passed\": [\"test_mixed_case\"], \"failed\": [\"test_sso_callback\"]}`. Instead of vague 'try harder' feedback, the agent receives exact evidence of both progress and a regression, fixes the SSO normalization path on attempt 3, and exits `SUCCESS` in 3 bounded iterations.",
+    mbaContent:
+      "## Plain English Summary\n\n" +
+      "Left unsupervised, an AI agent can fall into a **doom loop**: trying the exact same broken fix 25 times in a row, burning API dollars, and quietly mangling good code along the way. **Evidence-Driven Loops** give the agent clear diagnostics (telling it *why* something failed) plus automatic circuit breakers that stop the run and ask for help if progress stalls.\n\n" +
+      "## Real-World Business Analogy\n\n" +
+      "Think of a **modern CNC factory line with sensors and circuit breakers**. If a machine jams because the power flickered (environment failure), you reset the breaker instead of redesigning the blueprint. If the same part fails quality inspection 3 times in a row (stall), the line halts automatically and calls a supervisor instead of producing 500 defective units.\n\n" +
+      "## Worked Business Example: Eliminating Runaway Token Bills and Broken Nightly Builds\n\n" +
+      "A SaaS engineering team runs automated PR-fixing agents overnight. Without circuit breakers or structured error labels, a temporary CI network outage causes 6 agents to assume their code is broken; they spend 4 hours rewriting working modules and burning $340 in API tokens before failing anyway, leaving engineers 6 messy branches to untangle every morning.\n\n" +
+      "With Failure Envelopes and a 3-strike circuit breaker: the outage is immediately classified as `environment_failure` (not a code bug), the agents pause cleanly after 10 seconds (costing $0.15 instead of $340), and zero working files are touched. Over a year, this avoids over $40,000 in wasted compute and hundreds of hours of developer cleanup.\n\n" +
+      "## Questions to Ask Your Team\n\n" +
+      "- Can our agents tell the difference between a broken test environment and a real code defect?\n" +
+      "- What hard cap stops an agent from looping indefinitely on a stuck problem?"
+  },
+  {
+    id: "harness-graphs",
+    title: "4. Dependency Graphs, Parallelism Gates & Partial Rejection Returns",
+    category: "Harness Engineering",
+    tags: ["harness", "graphs", "handoff", "partial-rejection", "parallelism", "v3.0"],
+    lastEdited: "2026-12-26",
+    content:
+      "Complex engineering tasks are rarely a single linear chat. They form a **Directed Acyclic / Cyclic Workflow Graph** $G = (V, E)$ where nodes are bounded units of work (Investigate, Reproduce, Implement, Verify, Deliver) and edges encode explicit data dependencies, handoff packages, and failure transitions.\n\n" +
+      "## Safe Parallelism Condition (Data and Side-Effect Independence)\n\n" +
+      "Two workflow nodes $u, v \\in V$ may execute concurrently if and only if they have no data dependency and their write sets do not conflict with each other's read or write sets (Bernstein's conditions):\n\n" +
+      "$$\\mathrm{Out}(u) \\cap \\mathrm{In}(v) = \\emptyset, \\qquad \\mathrm{In}(u) \\cap \\mathrm{Out}(v) = \\emptyset, \\qquad \\mathrm{Out}(u) \\cap \\mathrm{Out}(v) = \\emptyset.$$\n\n" +
+      "Linting, type-checking, and read-only security scans satisfy these conditions and run in parallel. Two workers editing the same file or sharing one mutable test database violate $\\mathrm{Out}(u) \\cap \\mathrm{Out}(v) = \\emptyset$ and must be serialized or given isolated workspaces.\n\n" +
+      "## Compact Handoffs (`HANDOFF_PACKAGE.yaml`) and Partial Rejection (`REJECTION_RETURN.yaml`)\n\n" +
+      "- **Compact Handoffs:** Never pass a 50-turn raw chat transcript to a downstream verifier or reviewer, because abandoned ideas bias the next worker. Pass a compact `HANDOFF_PACKAGE.yaml` containing only `objective`, `artifact_sha`, `acceptance_criteria`, `known_limitations`, and `requested_output`.\n" +
+      "- **Targeted Partial Rejection:** Suppose implementation delivers 3 units: `auth_code` (PASS), `regression_test` (PASS), and `docs` (FAIL because it misstates behavior). Returning all 3 units for a broad rewrite risks breaking verified code. Instead, emit a `REJECTION_RETURN.yaml` scoped strictly to `unit: docs` while locking `preserve: [auth_code, regression_test]`, then re-verify the assembled boundary after the local fix.\n\n" +
+      "## Worked Technical Example: Locking Verified Code During a Doc Fix\n\n" +
+      "After `Implement` produces commit `a91f3c2` touching `auth.py`, `test_auth.py`, and `docs/auth.md`, the `Verify` node runs unit tests, SSO tests, and doc checks in parallel. Unit and SSO suites pass, while the doc check rejects `docs/auth.md` for claiming stored emails are rewritten in-place. The graph routes a `REJECTION_RETURN.yaml` locking `auth.py` and `test_auth.py` read-only. The doc worker edits only `docs/auth.md`, and a final boundary check confirms the full assembled PR passes in 40 seconds instead of a full 12-minute rework cycle.",
+    mbaContent:
+      "## Plain English Summary\n\n" +
+      "When you hand a big project to a team, you do not put everyone in one chaotic group chat and tell them all to edit the same document at once. You map out which steps must happen in order, which checks can run side-by-side, and how to fix one small mistake without forcing the whole team to start over. **Dependency Graphs and Partial Rejections** bring that exact workflow discipline to multi-agent AI.\n\n" +
+      "## Real-World Business Analogy\n\n" +
+      "Think of a **publishing house sending a book to print**. If the copyeditor spots a typo on the back cover while the main chapters and financial tables are already approved, you send *only* the back cover back to the designer. You lock the approved chapters so nobody accidentally introduces new errors while fixing the cover.\n\n" +
+      "## Worked Business Example: Cutting Rework Costs on Complex Compliance Deliverables\n\n" +
+      "A financial-services team uses a 3-agent pipeline (Data Extractor, Risk Calculator, Client Memo Writer) to assemble quarterly client packets. Previously, if the compliance checker flagged a single wording issue in the Client Memo, the orchestrator re-ran the entire pipeline from scratch, re-querying databases, occasionally introducing new rounding differences, and tripling runtime and token cost.\n\n" +
+      "By switching to an explicit Dependency Graph with Compact Handoffs and Partial Rejection Returns, verified Data and Risk units are locked on approval. Only the Client Memo unit is returned for revision with exact line-level feedback. Rework time drops from 18 minutes to **2 minutes**, and regression errors in already-approved numbers fall to zero.\n\n" +
+      "## Questions to Ask Your Team\n\n" +
+      "- When a downstream reviewer rejects one piece of an AI deliverable, do we lock the already-verified pieces or re-run everything?\n" +
+      "- Are our agents passing crisp structured handoff packets, or dumping entire raw chat histories onto the next agent?"
+  },
+  {
+    id: "harness-recovery",
+    title: "5. Reconciliation Recovery, Idempotency & Artifact-Bound Verification",
+    category: "Harness Engineering",
+    tags: ["harness", "recovery", "reconciliation", "idempotency", "verification", "approval-packet", "v3.0"],
+    lastEdited: "2026-12-26",
+    content:
+      "A checkpoint only records what the agent *believed* before a timeout or crash. **Recovery must establish what is actually true now** in the external world. Blindly retrying a timed-out API call is the single most common cause of duplicate pull requests, double-billed invoices, and corrupted production records.\n\n" +
+      "## Four-State External Action Protocol and Idempotent Reconciliation\n\n" +
+      "Every side-effecting tool call (creating a PR, issuing a payment, mutating a ticket) transitions through four explicit ledger states:\n\n" +
+      "$$\\text{Planned} \\longrightarrow \\text{Submitted}(k_{\\text{idem}}) \\longrightarrow \\begin{cases} \\text{Confirmed}(\\text{resource\\_id}) & \\text{(response received)} \\\\ \\text{Outcome\\_Unknown} & \\text{(timeout / disconnect)} \\end{cases}$$\n\n" +
+      "Whenever recovery resumes from `Outcome_Unknown`, the harness **must never blindly retry**. It first executes a read-only reconciliation query `Reconcile(k_idem)` against the target system using a deterministic idempotency key $k_{\\text{idem}} = \\mathrm{SHA256}(\\text{run\\_id} \\parallel \\text{step} \\parallel \\text{payload})$. If the resource already exists, it records `Confirmed(resource_id)` and continues; only if absent does it re-submit.\n\n" +
+      "## Artifact-Bound Verification and Tier-2 Approval Packets\n\n" +
+      "Because branches advance, humans edit files, and specs change during pauses, a verification verdict is never a bare boolean `'passed: true'`. It is cryptographically bound to the exact artifact version and environment:\n\n" +
+      "$$\\mathrm{Valid}(\\text{verdict}) \\iff \\bigl(\\text{verdict.verified\\_commit\\_sha} = \\mathrm{HEAD}\\bigr) \\;\\land\\; \\bigl(\\text{verdict.contract\\_sha} = \\mathrm{SHA}(\\mathcal{R})\\bigr).$$\n\n" +
+      "If even one byte changes after verification, the prior verdict is automatically invalidated. Finally, every consequential human gate (Tier-2 action) presents an evidence-backed **Approval Packet** (`exact_action`, `artifact_sha`, `supporting_evidence`, `remaining_uncertainty`, `rollback_plan`) rather than asking a human to trust an uncalibrated model confidence score.\n\n" +
+      "## Worked Technical Example: Reconciling a Timed-Out Pull Request Creation\n\n" +
+      "An agent submits `POST /repos/org/app/pulls` with `idempotency_key = sha256(run_42 + create_pr)`. GitHub creates PR #184, but a proxy timeout drops the HTTP response. The durable ledger records `Outcome_Unknown`. On resume 90 seconds later, the recovery hook queries GitHub for open PRs matching branch `fix/mixed-case-login` and `idempotency_key`. It finds PR #184 already live, promotes the ledger state to `Confirmed(pr=184)`, verifies `HEAD == verified_commit_sha`, and assembles the final Approval Packet without creating a duplicate PR.",
+    mbaContent:
+      "## Plain English Summary\n\n" +
+      "Imagine clicking 'Send Wire Transfer' and your Wi-Fi cuts out before the confirmation screen loads. You would never blindly click 'Send' a second time without checking your bank balance first. **Reconciliation Recovery** builds that exact 'check the ledger first' habit into every AI agent, and **Artifact-Bound Verification** guarantees that an approval only applies to the exact version of the work that was actually inspected.\n\n" +
+      "## Real-World Business Analogy\n\n" +
+      "Think of **airline ticketing combined with notary seals**. Every payment carries a unique confirmation reference so a dropped connection never charges your card twice (idempotency and reconciliation), and if someone edits a contract after the lawyer signed off, the seal breaks and requires fresh review (artifact-bound verification).\n\n" +
+      "## Worked Business Example: Zero Duplicate Vendor Payouts and Instant Audit Compliance\n\n" +
+      "An accounts-payable AI system submits 500 vendor payments per week. When the banking gateway hiccups 3 times a month, a naive retry loop double-pays 3 invoices averaging $15,000 each ($45,000 immediate cash outflow plus hours of vendor clawbacks). Separately, if an analyst tweaks an invoice amount *after* automated checks ran, an unbound 'passed' flag could let an unverified total slip through.\n\n" +
+      "With Reconciliation Recovery and Artifact-Bound Verification: (1) every payment uses a unique idempotency key and queries the bank ledger after any timeout, cutting duplicate payments from 3/month to **0**; (2) any edit after verification automatically invalidates the green checkmark and re-runs checks; and (3) payments above $25,000 pause with a crisp 1-page Approval Packet showing the exact action, evidence, remaining risk, and rollback plan.\n\n" +
+      "## Questions to Ask Your Team\n\n" +
+      "- If our agent's network connection drops mid-action, does it check the target system before retrying?\n" +
+      "- If someone edits a file or invoice after checks passed, does our system automatically invalidate the old approval?"
   },
   {
     id: "harness-claude-gemini-gpt",

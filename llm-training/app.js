@@ -57,7 +57,7 @@
   document.getElementById("p6-meta").textContent = p6.char_count.toLocaleString() + " chars · " + p6.token_count + " BPE tokens";
   document.getElementById("p6-text").textContent = p6.text;
 
-  // Inject animated vector concept explainers into all 7 stage sections
+  // Inject 60fps Retina Canvas concept explainers into all 7 stage sections
   if (window.GF_RENDER_ANIM) {
     [
       ["stage-1", "pretraining"],
@@ -77,6 +77,7 @@
         prose.insertAdjacentElement("afterend", holder);
       }
     });
+    if (window.GF_MOUNT_ANIMS) window.GF_MOUNT_ANIMS(document);
   }
 
   // --- STAGE 1: CLICKABLE BPE TOKEN & LOGIT-GRADIENT INSPECTOR ---

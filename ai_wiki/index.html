@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <link rel="stylesheet" href="../theme.css?v=2026-12-25f" />
+  <link rel="stylesheet" href="../theme.css?v=2026-12-26b" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -90,7 +90,7 @@
 
     .controls-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    /* Highlighted MBA / Business Toggle */
+    /* Highlighted Plain English / Business Toggle */
     .mba-toggle {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 14px; border-radius: 999px;
@@ -250,15 +250,15 @@
     };
   </script>
   <script src="../theme.js?v=2026-12-25h"></script>
-  <script src="../concept_animations.js?v=2026-12-26"></script>
-  <script src="wiki_data.js?v=2026-12-25b"></script>
+  <script src="../concept_animations.js?v=2026-12-26b"></script>
+  <script src="wiki_data.js?v=2026-12-26b"></script>
   <script>
-    var STORAGE_KEY = "ai-wiki-v3";
+    var STORAGE_KEY = "ai-wiki-v4";
     var SEED = window.WIKI_SEED || [];
     var CATEGORIES = window.WIKI_CATEGORIES || ["All"];
     var REFERENCES = window.WIKI_REFERENCES || [];
 
-    var articles = [], selected = "harness-architecture-11-lessons", filter = "All", editing = null, confirmDel = null;
+    var articles = [], selected = "harness-contracts", filter = "All", editing = null, confirmDel = null;
     var mbaMode = false;
 
     function load() {
@@ -353,6 +353,8 @@
             return '<a class="ref-card" href="' + r.href + '" target="_blank" rel="noopener"><strong>' + esc(r.title) + ' ↗</strong><span>' + esc(r.sub) + '</span></a>';
           }).join("") +
         '</div></div>';
+
+      if (window.GF_MOUNT_ANIMS) window.GF_MOUNT_ANIMS(el);
 
       if (window.renderMathInElement) {
         var wb = document.getElementById("wiki-body");

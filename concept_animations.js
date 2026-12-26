@@ -1,262 +1,669 @@
-/* Lightweight 60fps Animated Vector Concept Explainers (SVG + CSS Keyframes)
-   Shared by glenferguson.dev/llm-training/ and glenferguson.dev/ai_wiki/
-   Adapts automatically to Dark & Light mode with Play/Pause control. */
+/* Next-Level 60fps Retina HTML5 Canvas Concept Animations
+   Powers glenferguson.dev/ai_wiki/ (Contract, Memory, Loops, Graphs, Recovery, Vendors, RSI, RAG, LLM stages)
+   and glenferguson.dev/llm-training/ (All 7 LLM training stages).
+   Zero text overlap, smooth easing, glowing Bezier packets, live phase captions, Play/Pause + Restart. */
 (function () {
-  var STYLE_ID = "gf-concept-anim-css";
-  if (!document.getElementById(STYLE_ID)) {
+  var CSS_ID = "gf-canvas-anim-css";
+  if (!document.getElementById(CSS_ID)) {
     var st = document.createElement("style");
-    st.id = STYLE_ID;
+    st.id = CSS_ID;
     st.textContent =
-      ".gf-anim-card{background:var(--mj-surface-elev,#171a21);border:1px solid var(--mj-border-strong,rgba(255,255,255,0.14));border-radius:12px;padding:14px 16px;margin:18px 0 22px;overflow:hidden;}" +
+      ".gf-anim-card{background:var(--mj-surface-elev,#14171f);border:1px solid var(--mj-border-strong,rgba(255,255,255,0.14));border-radius:14px;padding:14px 16px 12px;margin:20px 0 24px;box-shadow:0 10px 28px rgba(0,0,0,0.28);}" +
       ".gf-anim-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}" +
-      ".gf-anim-title{font-size:11px;letter-spacing:0.11em;text-transform:uppercase;color:var(--mj-ink-muted,#8a909e);font-weight:600;}" +
-      ".gf-anim-card svg{width:100%;height:auto;display:block;border-radius:8px;background:var(--mj-code-bg,#0d0f13);border:1px solid var(--mj-border,rgba(255,255,255,0.08));}" +
-      ".gf-anim-card.paused *{animation-play-state:paused !important;}" +
-      "@keyframes gfDash{to{stroke-dashoffset:-48;}}" +
-      "@keyframes gfPulse{0%,100%{opacity:0.35;transform:scale(0.96);}50%{opacity:1;transform:scale(1.03);}}" +
-      "@keyframes gfSlideX{0%,100%{transform:translateX(0);}50%{transform:translateX(118px);}}" +
-      "@keyframes gfClipHit{0%{transform:translateX(0);}55%{transform:translateX(132px);}75%{transform:translateX(112px);}100%{transform:translateX(0);}}" +
-      "@keyframes gfShrinkBad{0%,20%{transform:scaleX(1);}65%,100%{transform:scaleX(0.08);}}" +
-      "@keyframes gfGrowGood{0%,20%{transform:scaleX(0.68);}65%,100%{transform:scaleX(1);}}" +
-      "@keyframes gfScan{0%{transform:translateX(0);}100%{transform:translateX(270px);}}" +
-      "@keyframes gfBounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}" +
-      "@keyframes gfOrbit{0%{offset-distance:0%;}100%{offset-distance:100%;}}" +
-      ".ga-dash{stroke-dasharray:6 6;animation:gfDash 1.4s linear infinite;}" +
-      ".ga-pulse{transform-box:fill-box;transform-origin:center;animation:gfPulse 2.2s ease-in-out infinite;}" +
-      ".ga-delay1{animation-delay:0.45s;}.ga-delay2{animation-delay:0.9s;}.ga-delay3{animation-delay:1.35s;}" +
-      ".ga-clip-dot{animation:gfClipHit 3.4s ease-in-out infinite;}" +
-      ".ga-shrink{transform-box:fill-box;transform-origin:left;animation:gfShrinkBad 3.2s ease-in-out infinite;}" +
-      ".ga-grow{transform-box:fill-box;transform-origin:left;animation:gfGrowGood 3.2s ease-in-out infinite;}" +
-      ".ga-scan{animation:gfScan 3.2s ease-in-out infinite alternate;}" +
-      ".ga-bounce{animation:gfBounce 2s ease-in-out infinite;}";
+      ".gf-anim-title{font:600 11px/1.2 Inter,-apple-system,sans-serif;letter-spacing:0.11em;text-transform:uppercase;color:var(--mj-ink-muted,#9ca3af);}" +
+      ".gf-anim-controls{display:flex;gap:6px;align-items:center;}" +
+      ".gf-anim-canvas-wrap{position:relative;width:100%;aspect-ratio:16/6.2;border-radius:10px;overflow:hidden;background:#0a0c10;border:1px solid rgba(255,255,255,0.09);}" +
+      ".gf-anim-canvas-wrap canvas{width:100%;height:100%;display:block;}" +
+      ".gf-anim-caption{margin-top:9px;font:12.5px/1.45 Inter,-apple-system,sans-serif;color:var(--mj-ink-2,#a1a7b3);display:flex;align-items:center;gap:8px;min-height:20px;}" +
+      ".gf-anim-dot{width:7px;height:7px;border-radius:50%;background:#10b981;flex:none;box-shadow:0 0 8px #10b981;}";
     document.head.appendChild(st);
   }
 
-  function svgShell(inner) {
-    return '<svg viewBox="0 0 640 185" xmlns="http://www.w3.org/2000/svg" font-family="Inter,-apple-system,sans-serif">' + inner + '</svg>';
+  // Drawing helpers (logical coordinate space: 720 x 280, generous spacing, zero overlap)
+  var W = 720, H = 280;
+  function rrect(ctx, x, y, w, h, r, fill, stroke, lw) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.5; ctx.stroke(); }
+  }
+  function txt(ctx, s, x, y, opts) {
+    opts = opts || {};
+    ctx.fillStyle = opts.color || "#e5e7eb";
+    ctx.font = (opts.weight || "500") + " " + (opts.size || 12) + "px " + (opts.mono ? "ui-monospace,Menlo,monospace" : "Inter,-apple-system,sans-serif");
+    ctx.textAlign = opts.align || "left";
+    ctx.textBaseline = opts.base || "middle";
+    ctx.fillText(s, x, y);
+  }
+  function glowDot(ctx, x, y, r, color) {
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  function wire(ctx, x1, y1, x2, y2, color, dashed) {
+    ctx.save();
+    ctx.strokeStyle = color || "#334155";
+    ctx.lineWidth = 2;
+    if (dashed) ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function gridBg(ctx) {
+    ctx.fillStyle = "#0a0c10";
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(255,255,255,0.032)";
+    ctx.lineWidth = 1;
+    for (var x = 40; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (var y = 40; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   }
 
-  var ANIMATIONS = {
-    "pretraining": {
-      label: "Motion Explainer: Next-Token Prediction & Logit Gradient",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">AUTOREGRESSIVE CONTEXT WINDOW (DARWIN CH. III)</text>' +
-          '<rect x="20" y="42" width="66" height="34" rx="6" fill="#1b2029" stroke="#374151"/><text x="53" y="64" text-anchor="middle" fill="#e5e7eb" font-size="12" font-family="monospace">I</text>' +
-          '<rect x="94" y="42" width="84" height="34" rx="6" fill="#1b2029" stroke="#374151"/><text x="136" y="64" text-anchor="middle" fill="#e5e7eb" font-size="12" font-family="monospace">should</text>' +
-          '<rect x="186" y="42" width="96" height="34" rx="6" fill="#1b2029" stroke="#374151"/><text x="234" y="64" text-anchor="middle" fill="#e5e7eb" font-size="12" font-family="monospace">premise</text>' +
-          '<rect x="290" y="42" width="74" height="34" rx="6" fill="#10b98122" stroke="#10b981" class="ga-pulse"/><text x="327" y="64" text-anchor="middle" fill="#10b981" font-size="12" font-weight="700" font-family="monospace">that ?</text>' +
-          '<line x1="368" y1="59" x2="430" y2="59" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="436" y="34" width="184" height="128" rx="8" fill="#13161d" stroke="#2d3340"/>' +
-          '<text x="450" y="54" fill="#9ca3af" font-size="10.5" font-weight="600">GRADIENT UPDATE (p - 1)</text>' +
-          '<text x="450" y="78" fill="#10b981" font-size="11" font-family="monospace">"that" (true)</text>' +
-          '<rect x="450" y="84" width="150" height="13" rx="3" fill="#10b981" class="ga-grow"/>' +
-          '<text x="450" y="118" fill="#f87171" font-size="11" font-family="monospace">"think" (wrong)</text>' +
-          '<rect x="450" y="124" width="110" height="13" rx="3" fill="#f87171" class="ga-shrink"/>' +
-          '<text x="20" y="114" fill="#9ca3af" font-size="11">1. Slide causal window across packed BPE tokens.</text>' +
-          '<text x="20" y="134" fill="#10b981" font-size="11">2. True token logit is pulled UP by (p - 1); wrong tokens pushed DOWN.</text>' +
-          '<text x="20" y="154" fill="#9ca3af" font-size="11">3. Minimizes cross-entropy -ln(p) across 50,257 vocabulary tokens.</text>'
-        );
+  var SCENES = {
+    // 1. HARNESS: CONTRACTS (Requirements vs Hypotheses + 4 Terminal States)
+    "contract": {
+      title: "Harness Pillar 1: Task Contract (Immutable Requirements vs. Pivoting Hypotheses)",
+      caption: function (p) {
+        if (p < 0.33) return "Phase 1: Hypothesis H1 (whitespace bug) is tested inside the immutable Contract boundary.";
+        if (p < 0.66) return "Phase 2: H1 is disproven. Agent pivots to H2 (case-folding) without altering Requirements.";
+        return "Phase 3: H2 passes all acceptance checks and emits explicit terminal state SUCCESS (never silent partial finish).";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 7.5) / 7.5;
+        // Immutable Contract Wall
+        rrect(ctx, 24, 24, 200, 232, 12, "#10b98114", "#10b981", 2);
+        txt(ctx, "CONTRACT.YAML", 124, 48, { align: "center", color: "#10b981", weight: "700", size: 12, mono: true });
+        txt(ctx, "IMMUTABLE BOUNDARY", 124, 66, { align: "center", color: "#6ee7b7", size: 10 });
+        rrect(ctx, 40, 88, 168, 34, 6, "#11161f", "#10b98166"); txt(ctx, "✓ Preserve Public API", 52, 105, { size: 11 });
+        rrect(ctx, 40, 132, 168, 34, 6, "#11161f", "#10b98166"); txt(ctx, "✓ No Schema Changes", 52, 149, { size: 11 });
+        rrect(ctx, 40, 176, 168, 34, 6, "#11161f", "#10b98166"); txt(ctx, "✓ Repro -> Fix -> Pass", 52, 193, { size: 11 });
+        txt(ctx, "Edit req? -> ESCALATE", 124, 232, { align: "center", color: "#f59e0b", size: 10.5, mono: true });
+
+        // Working Hypotheses Box
+        rrect(ctx, 268, 28, 214, 224, 12, "#131720", "#334155", 1.5);
+        txt(ctx, "MUTABLE HYPOTHESES", 375, 50, { align: "center", color: "#94a3b8", weight: "700", size: 11, mono: true });
+        var h1Done = p >= 0.33;
+        var h2Active = p >= 0.33;
+        var h2Pass = p >= 0.68;
+        rrect(ctx, 286, 76, 178, 58, 8, h1Done ? "#f8717118" : "#f59e0b1a", h1Done ? "#f87171" : "#f59e0b", 1.6);
+        txt(ctx, "H1: Trailing whitespace", 300, 96, { size: 11.5, color: "#f3f4f6" });
+        txt(ctx, h1Done ? "REJECTED (test passed)" : "Testing hypothesis...", 300, 116, { size: 10.5, color: h1Done ? "#f87171" : "#fbbf24", mono: true });
+
+        rrect(ctx, 286, 154, 178, 58, 8, h2Pass ? "#10b98122" : (h2Active ? "#38bdf81a" : "#181d27"), h2Pass ? "#10b981" : (h2Active ? "#38bdf8" : "#334155"), 1.6);
+        txt(ctx, "H2: Email case-folding", 300, 174, { size: 11.5, color: h2Active ? "#f3f4f6" : "#64748b" });
+        txt(ctx, h2Pass ? "CONFIRMED (fix passes)" : (h2Active ? "Testing pivot..." : "Queued"), 300, 194, { size: 10.5, color: h2Pass ? "#10b981" : (h2Active ? "#38bdf8" : "#64748b"), mono: true });
+
+        // 4 Terminal States
+        rrect(ctx, 526, 28, 170, 224, 12, "#131720", "#334155", 1.5);
+        txt(ctx, "TERMINAL STATES", 611, 50, { align: "center", color: "#94a3b8", weight: "700", size: 11, mono: true });
+        var states = [["SUCCESS", "#10b981", h2Pass], ["BLOCKED", "#f59e0b", false], ["BUDGET_EXHAUSTED", "#f43f5e", false], ["STALLED", "#a78bfa", false]];
+        states.forEach(function (st, i) {
+          var y = 76 + i * 42;
+          rrect(ctx, 540, y, 142, 30, 6, st[2] ? st[1] + "28" : "#181d27", st[2] ? st[1] : "#2b3240", st[2] ? 2 : 1);
+          txt(ctx, st[0], 611, y + 15, { align: "center", size: 10.5, mono: true, color: st[2] ? st[1] : "#64748b", weight: st[2] ? "700" : "500" });
+        });
+
+        // Animated signal packet
+        wire(ctx, 224, 140, 268, 140, "#10b981");
+        wire(ctx, 482, 182, 526, 91, h2Pass ? "#10b981" : "#334155", !h2Pass);
+        if (p < 0.33) {
+          var k = ease(p / 0.33);
+          glowDot(ctx, lerp(224, 286, k), lerp(140, 105, k), 5.5, "#fbbf24");
+        } else if (p < 0.68) {
+          var k2 = ease((p - 0.33) / 0.35);
+          glowDot(ctx, 375, lerp(134, 154, k2), 5.5, "#38bdf8");
+        } else {
+          var k3 = ease((p - 0.68) / 0.32);
+          glowDot(ctx, lerp(482, 540, k3), lerp(182, 91, k3), 6, "#10b981");
+        }
       }
     },
-    "sft": {
-      label: "Motion Explainer: Assistant-Only -100 Loss Masking",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">GRADIENT FLOW ACROSS PROMPT VS. ASSISTANT RESPONSE</text>' +
-          '<rect x="20" y="44" width="250" height="44" rx="8" fill="#1b1e26" stroke="#4b5563" stroke-dasharray="5 4"/>' +
-          '<text x="145" y="64" text-anchor="middle" fill="#9ca3af" font-size="11.5" font-family="monospace">USER PROMPT TOKENS</text>' +
-          '<text x="145" y="80" text-anchor="middle" fill="#6b7280" font-size="10.5" font-family="monospace">labels = -100 (0 gradient)</text>' +
-          '<rect x="292" y="44" width="328" height="44" rx="8" fill="#10b98120" stroke="#10b981" stroke-width="1.6"/>' +
-          '<text x="456" y="64" text-anchor="middle" fill="#10b981" font-size="11.5" font-weight="700" font-family="monospace">ASSISTANT RESPONSE + &lt;|eos|&gt;</text>' +
-          '<text x="456" y="80" text-anchor="middle" fill="#a7f3d0" font-size="10.5" font-family="monospace">100% of cross-entropy gradients flow here</text>' +
-          '<line x1="292" y1="112" x2="620" y2="112" stroke="#10b981" stroke-width="2.5" class="ga-dash"/>' +
-          '<circle cx="145" cy="112" r="9" fill="#f8717133" stroke="#f87171"/><text x="145" y="116" text-anchor="middle" fill="#f87171" font-size="11" font-weight="700">×</text>' +
-          '<text x="20" y="148" fill="#9ca3af" font-size="11">Masked (-100) prompt tokens block wasted gradients and prevent fake follow-up questions.</text>' +
-          '<text x="20" y="166" fill="#10b981" font-size="11">Supervised green tokens teach structured Q&amp;A and clean EOS stopping.</text>'
-        );
+
+    // 2. HARNESS: MEMORY, STATE, CONTEXT & HISTORY
+    "memory": {
+      title: "Harness Pillar 2: Separating Context, Task State (Rejected Hypotheses), Memory TTL & History",
+      caption: function (p) {
+        if (p < 0.35) return "Active Context stays lean; confirmed facts & rejected hypotheses persist in TASK_STATE.yaml.";
+        if (p < 0.70) return "Long-Term Memory (SQLite FTS5) enforces TTL expiry so stale environment facts auto-evict.";
+        return "Event History records an immutable append-only audit log outside the prompt window.";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 7.2) / 7.2;
+        var boxes = [
+          { x: 24, y: 34, w: 158, h: 212, title: "1. CONTEXT", sub: "Working View", col: "#38bdf8" },
+          { x: 196, y: 34, w: 164, h: 212, title: "2. TASK STATE", sub: "TASK_STATE.yaml", col: "#10b981" },
+          { x: 374, y: 34, w: 164, h: 212, title: "3. MEMORY", sub: "SQLite FTS5 + TTL", col: "#f59e0b" },
+          { x: 552, y: 34, w: 144, h: 212, title: "4. HISTORY", sub: "Append-Only Log", col: "#a78bfa" }
+        ];
+        boxes.forEach(function (b) {
+          rrect(ctx, b.x, b.y, b.w, b.h, 10, "#12161f", b.col + "88", 1.5);
+          txt(ctx, b.title, b.x + b.w / 2, b.y + 22, { align: "center", color: b.col, weight: "700", size: 11, mono: true });
+          txt(ctx, b.sub, b.x + b.w / 2, b.y + 40, { align: "center", color: "#94a3b8", size: 10 });
+        });
+        // Context items
+        rrect(ctx, 36, 92, 134, 28, 5, "#1b2230", "#38bdf866"); txt(ctx, "auth.py (L40-85)", 46, 106, { size: 10.5, mono: true });
+        rrect(ctx, 36, 130, 134, 28, 5, "#1b2230", "#38bdf866"); txt(ctx, "CONTRACT.yaml", 46, 144, { size: 10.5, mono: true });
+        rrect(ctx, 36, 168, 134, 28, 5, "#1b2230", "#334155"); txt(ctx, "No raw logs here", 46, 182, { size: 10, color: "#64748b" });
+
+        // Task State items (Confirmed + Rejected!)
+        rrect(ctx, 208, 92, 140, 34, 5, "#10b9811c", "#10b981"); txt(ctx, "✓ Case bug repro", 218, 109, { size: 10.5, color: "#6ee7b7" });
+        rrect(ctx, 208, 136, 140, 44, 5, "#f871711a", "#f87171");
+        txt(ctx, "✗ Rejected: space", 218, 152, { size: 10.5, color: "#fca5a5", weight: "600" });
+        txt(ctx, "Never re-try on crash", 218, 168, { size: 9.5, color: "#f87171" });
+        rrect(ctx, 208, 190, 140, 30, 5, "#1b2230", "#334155"); txt(ctx, "Next: lower() lookup", 218, 205, { size: 10, color: "#cbd5e1" });
+
+        // Memory TTL bars (live countdown!)
+        var ttl = Math.max(0.06, 1 - ((p * 1.35) % 1));
+        txt(ctx, "repo: convention (∞)", 386, 102, { size: 10, color: "#e5e7eb" });
+        rrect(ctx, 386, 112, 138, 8, 4, "#1e293b"); rrect(ctx, 386, 112, 138, 8, 4, "#10b981");
+        txt(ctx, "env: port_5432 (TTL)", 386, 146, { size: 10, color: ttl < 0.25 ? "#f87171" : "#fbbf24" });
+        rrect(ctx, 386, 156, 138, 8, 4, "#1e293b"); rrect(ctx, 386, 156, 138 * ttl, 8, 4, ttl < 0.25 ? "#f87171" : "#f59e0b");
+        txt(ctx, ttl < 0.25 ? "EXPIRED -> auto-pruned" : "Valid (" + Math.round(ttl * 60) + "m left)", 386, 180, { size: 9.5, mono: true, color: ttl < 0.25 ? "#f87171" : "#94a3b8" });
+
+        // History scroll
+        ["#101 read auth.py", "#102 pytest (fail)", "#103 edit auth.py", "#104 pytest (pass)"].forEach(function (ev, idx) {
+          var active = Math.floor(p * 4) === idx;
+          rrect(ctx, 562, 92 + idx * 34, 124, 26, 4, active ? "#a78bfa28" : "#181d27", active ? "#a78bfa" : "#2b3240");
+          txt(ctx, ev, 570, 105 + idx * 34, { size: 9.5, mono: true, color: active ? "#ddd6fe" : "#94a3b8" });
+        });
+        glowDot(ctx, lerp(103, 624, ease(p)), 256, 5, "#10b981");
       }
     },
-    "rlhf": {
-      label: "Motion Explainer: PPO-Clip Trust Region & KL Tether",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">ONLINE PPO-CLIP: PREVENTING POLICY OVERSHOOT</text>' +
-          '<line x1="44" y1="96" x2="596" y2="96" stroke="#374151" stroke-width="2"/>' +
-          '<rect x="200" y="54" width="220" height="84" rx="6" fill="#10b98114" stroke="#10b981" stroke-dasharray="4 4"/>' +
-          '<text x="310" y="46" text-anchor="middle" fill="#10b981" font-size="10.5" font-weight="600">SAFE TRUST REGION [1 - ε, 1 + ε]</text>' +
-          '<line x1="420" y1="50" x2="420" y2="144" stroke="#f43f5e" stroke-width="2.5"/>' +
-          '<text x="428" y="66" fill="#f43f5e" font-size="11" font-weight="700">CLIP WALL (1.20)</text>' +
-          '<g class="ga-clip-dot"><circle cx="310" cy="96" r="11" fill="#f97316" stroke="#fff" stroke-width="2"/><text x="310" y="100" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">π_θ</text></g>' +
-          '<text x="20" y="168" fill="#9ca3af" font-size="11">Policy ratio ρ_t pushes toward higher reward r_φ, hits the red clip wall, and stays tethered to π_ref via -β KL.</text>'
-        );
+
+    // 3. HARNESS: EVIDENCE LOOPS & FAILURE ENVELOPE
+    "loops": {
+      title: "Harness Pillar 3: Evidence-Driven Loop (Environment Failure vs. App Bug + 3-Fail RCA)",
+      caption: function (p) {
+        if (p < 0.45) return "Run 1: Test DB port fails -> Envelope emits environment_failure (0 checks run) -> Restarts DB, code untouched!";
+        if (p < 0.80) return "Run 2: Real test fails -> Envelope emits application_failure -> Agent patches code cleanly.";
+        return "Guardrail: 3 consecutive failures trip the Anti-Doom-Loop Breaker and force Root-Cause Analysis.";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 7.5) / 7.5;
+        var isEnv = p < 0.45;
+        rrect(ctx, 26, 98, 120, 56, 10, "#18202c", "#38bdf8", 1.8);
+        txt(ctx, "PRODUCE", 86, 120, { align: "center", weight: "700", size: 12, color: "#38bdf8" });
+        txt(ctx, "Patch / Run", 86, 138, { align: "center", size: 10, color: "#94a3b8" });
+
+        rrect(ctx, 206, 98, 150, 56, 10, "#18202c", "#f59e0b", 1.8);
+        txt(ctx, "TOOL ENVELOPE", 281, 120, { align: "center", weight: "700", size: 11.5, color: "#fbbf24" });
+        txt(ctx, isEnv ? "environment_failure" : "application_failure", 281, 138, { align: "center", size: 10, mono: true, color: isEnv ? "#fbbf24" : "#f87171" });
+
+        // Top branch: Infra restart (code untouched)
+        rrect(ctx, 434, 34, 256, 62, 10, isEnv ? "#f59e0b22" : "#141821", isEnv ? "#f59e0b" : "#334155", 1.8);
+        txt(ctx, "INFRA FIX (Restart Postgres)", 562, 56, { align: "center", weight: "700", size: 11.5, color: isEnv ? "#fbbf24" : "#64748b" });
+        txt(ctx, "Code stays untouched (checks_executed=0)", 562, 76, { align: "center", size: 10, color: isEnv ? "#fde68a" : "#64748b" });
+
+        // Bottom branch: Targeted code fix
+        rrect(ctx, 434, 152, 256, 62, 10, !isEnv ? "#10b98122" : "#141821", !isEnv ? "#10b981" : "#334155", 1.8);
+        txt(ctx, "TARGETED PATCH & RE-CHECK", 562, 174, { align: "center", weight: "700", size: 11.5, color: !isEnv ? "#10b981" : "#64748b" });
+        txt(ctx, "Real bug evidence -> Pass + log_ref", 562, 194, { align: "center", size: 10, color: !isEnv ? "#a7f3d0" : "#64748b" });
+
+        // Anti-doom-loop bar
+        rrect(ctx, 26, 232, 664, 30, 6, "#141821", "#f43f5e55", 1);
+        txt(ctx, "ANTI-DOOM-LOOP CIRCUIT BREAKER:  3 consecutive failures -> STOP patching & run Root-Cause Analysis", 358, 247, { align: "center", size: 10.5, mono: true, color: "#fda4af" });
+
+        wire(ctx, 146, 126, 206, 126, "#38bdf8");
+        wire(ctx, 356, 116, 434, 65, isEnv ? "#f59e0b" : "#334155", !isEnv);
+        wire(ctx, 356, 136, 434, 183, !isEnv ? "#10b981" : "#334155", isEnv);
+
+        var k = isEnv ? (p / 0.45) : ((p - 0.45) / 0.55);
+        if (k < 0.45) {
+          glowDot(ctx, lerp(146, 206, k / 0.45), 126, 5.5, "#38bdf8");
+        } else {
+          var k2 = ease((k - 0.45) / 0.55);
+          glowDot(ctx, lerp(356, 434, k2), lerp(isEnv ? 116 : 136, isEnv ? 65 : 183, k2), 6, isEnv ? "#f59e0b" : "#10b981");
+        }
       }
     },
-    "lora-dpo": {
-      label: "Motion Explainer: LoRA Low-Rank Bypass (0.39% Params) + Lossless Merge",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">FROZEN BASE WEIGHTS W_0 + TINY TRAINABLE ADAPTER (B · A)</text>' +
-          '<rect x="22" y="66" width="66" height="44" rx="6" fill="#1b2029" stroke="#6b7280"/><text x="55" y="92" text-anchor="middle" fill="#e5e7eb" font-size="12" font-family="monospace">x</text>' +
-          '<rect x="150" y="38" width="180" height="50" rx="8" fill="#1f2937" stroke="#6b7280"/><text x="240" y="67" text-anchor="middle" fill="#9ca3af" font-size="12" font-family="monospace">Frozen W_0 (99.6%)</text>' +
-          '<rect x="158" y="106" width="68" height="32" rx="6" fill="#10b98122" stroke="#10b981" class="ga-pulse"/><text x="192" y="126" text-anchor="middle" fill="#10b981" font-size="11" font-family="monospace">A (r=8)</text>' +
-          '<rect x="252" y="106" width="68" height="32" rx="6" fill="#10b98122" stroke="#10b981" class="ga-pulse ga-delay1"/><text x="286" y="126" text-anchor="middle" fill="#10b981" font-size="11" font-family="monospace">B (r=8)</text>' +
-          '<line x1="88" y1="88" x2="150" y2="63" stroke="#6b7280" stroke-width="1.5"/>' +
-          '<line x1="88" y1="88" x2="158" y2="122" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="226" y1="122" x2="252" y2="122" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="320" y1="122" x2="404" y2="88" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="330" y1="63" x2="404" y2="88" stroke="#6b7280" stroke-width="1.5"/>' +
-          '<circle cx="420" cy="88" r="15" fill="#10b98122" stroke="#10b981"/><text x="420" y="93" text-anchor="middle" fill="#10b981" font-size="16">+</text>' +
-          '<line x1="436" y1="88" x2="478" y2="88" stroke="#e5e7eb" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="484" y="58" width="136" height="60" rx="8" fill="#13161d" stroke="#e5e7eb"/><text x="552" y="84" text-anchor="middle" fill="#f3f4f6" font-size="11.5" font-weight="600">W_merged</text><text x="552" y="102" text-anchor="middle" fill="#10b981" font-size="10.5">0 ms serving cost</text>' +
-          '<text x="20" y="168" fill="#9ca3af" font-size="11">Paired with closed-form DPO: cuts 7B VRAM from 112 GB to 14.5 GB (or 5 GB QLoRA) with zero Critic or RM.</text>'
-        );
+
+    // 4. HARNESS: DEPENDENCY GRAPHS & PARTIAL RETURNS
+    "graphs": {
+      title: "Harness Pillar 4: Explicit Dependency Graph & Targeted Partial Rejection Returns",
+      caption: function (p) {
+        if (p < 0.45) return "Parallel fan-out: Code, Regression Tests, and Docs run in conflict-free branches.";
+        if (p < 0.78) return "Docs fails review! REJECTION_RETURN.yaml loops ONLY Docs back while locking verified Code & Tests green.";
+        return "Assembled boundary re-verified -> Ready for PR Delivery without destabilizing passing code.";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 7.5) / 7.5;
+        var docsFail = p >= 0.42 && p < 0.80;
+        var allDone = p >= 0.80;
+
+        // Left start node
+        rrect(ctx, 22, 108, 110, 52, 8, "#18202c", "#38bdf8", 1.6);
+        txt(ctx, "REPRODUCE", 77, 134, { align: "center", weight: "700", size: 11, color: "#38bdf8" });
+
+        // 3 Parallel branches
+        var branches = [
+          { y: 34, label: "CODE PATCH", sub: "✓ Verified & Locked", col: "#10b981" },
+          { y: 108, label: "REGRESSION TEST", sub: "✓ Verified & Locked", col: "#10b981" },
+          { y: 182, label: "DOCS UPDATE", sub: docsFail ? "✗ Rejected (scoped)" : (allDone ? "✓ Fixed & Verified" : "Running check..."), col: docsFail ? "#f43f5e" : (allDone ? "#10b981" : "#f59e0b") }
+        ];
+        branches.forEach(function (b) {
+          wire(ctx, 132, 134, 210, b.y + 26, "#475569");
+          wire(ctx, 396, b.y + 26, 470, 134, b.col);
+          rrect(ctx, 210, b.y, 186, 52, 8, b.col + "1c", b.col, 1.8);
+          txt(ctx, b.label, 303, b.y + 19, { align: "center", weight: "700", size: 11, color: b.col });
+          txt(ctx, b.sub, 303, b.y + 37, { align: "center", size: 10, color: "#cbd5e1" });
+        });
+
+        // Verify & Deliver
+        rrect(ctx, 470, 108, 102, 52, 8, "#18202c", allDone ? "#10b981" : "#f59e0b", 1.8);
+        txt(ctx, "VERIFY", 521, 134, { align: "center", weight: "700", size: 11.5, color: allDone ? "#10b981" : "#fbbf24" });
+        wire(ctx, 572, 134, 608, 134, allDone ? "#10b981" : "#334155");
+        rrect(ctx, 608, 108, 92, 52, 8, allDone ? "#10b98126" : "#141821", allDone ? "#10b981" : "#334155", 1.8);
+        txt(ctx, "PR READY", 654, 134, { align: "center", weight: "700", size: 11, color: allDone ? "#10b981" : "#64748b" });
+
+        // Targeted return arc (ONLY to Docs!)
+        if (docsFail) {
+          ctx.save();
+          ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(521, 160); ctx.quadraticCurveTo(430, 266, 303, 236); ctx.stroke();
+          ctx.restore();
+          txt(ctx, "REJECTION_RETURN.yaml (Code & Tests untouched!)", 430, 264, { align: "center", size: 10.5, mono: true, color: "#fda4af" });
+          var rk = ease((p - 0.42) / 0.38);
+          glowDot(ctx, lerp(521, 303, rk), 240 - Math.sin(rk * Math.PI) * 18, 5.5, "#f43f5e");
+        } else if (p < 0.42) {
+          var fk = ease(p / 0.42);
+          glowDot(ctx, lerp(132, 210, fk), lerp(134, 60, fk), 4.5, "#10b981");
+          glowDot(ctx, lerp(132, 210, fk), 134, 4.5, "#10b981");
+          glowDot(ctx, lerp(132, 210, fk), lerp(134, 208, fk), 4.5, "#f59e0b");
+        } else {
+          var dk = ease((p - 0.80) / 0.20);
+          glowDot(ctx, lerp(572, 608, dk), 134, 6, "#10b981");
+        }
       }
     },
-    "distillation": {
-      label: "Motion Explainer: Reverse KL Crushing Student Hallucinations",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">70B TEACHER DARK KNOWLEDGE → 0.5B STUDENT (REVERSE KL)</text>' +
-          '<rect x="20" y="42" width="230" height="104" rx="8" fill="#13161d" stroke="#374151"/>' +
-          '<text x="34" y="62" fill="#e5e7eb" font-size="11" font-weight="600">Teacher p_T (70B)</text>' +
-          '<text x="34" y="84" fill="#10b981" font-size="10.5" font-family="monospace">flowers 0.74</text><rect x="130" y="74" width="104" height="12" rx="3" fill="#10b981"/>' +
-          '<text x="34" y="108" fill="#9ca3af" font-size="10.5" font-family="monospace">plants  0.16</text><rect x="130" y="98" width="28" height="12" rx="3" fill="#6b7280"/>' +
-          '<text x="34" y="132" fill="#f87171" font-size="10.5" font-family="monospace">wolves  0.01</text><rect x="130" y="122" width="4" height="12" rx="2" fill="#f87171"/>' +
-          '<line x1="256" y1="94" x2="366" y2="94" stroke="#10b981" stroke-width="2.5" class="ga-dash"/>' +
-          '<text x="311" y="84" text-anchor="middle" fill="#10b981" font-size="10" font-weight="600">τ² Reverse KL</text>' +
-          '<rect x="372" y="42" width="248" height="104" rx="8" fill="#13161d" stroke="#10b981"/>' +
-          '<text x="386" y="62" fill="#e5e7eb" font-size="11" font-weight="600">Student p_S (0.5B — live update)</text>' +
-          '<text x="386" y="84" fill="#10b981" font-size="10.5" font-family="monospace">flowers</text><rect x="454" y="74" width="144" height="12" rx="3" fill="#10b981" class="ga-grow"/>' +
-          '<text x="386" y="108" fill="#9ca3af" font-size="10.5" font-family="monospace">plants</text><rect x="454" y="98" width="32" height="12" rx="3" fill="#6b7280"/>' +
-          '<text x="386" y="132" fill="#f87171" font-size="10.5" font-family="monospace">wolves</text><rect x="454" y="122" width="88" height="12" rx="3" fill="#f87171" class="ga-shrink"/>' +
-          '<text x="20" y="168" fill="#9ca3af" font-size="11">Reverse KL is mode-seeking: it collapses the red hallucination bar while focusing student capacity on primary modes.</text>'
-        );
+
+    // 5. HARNESS: RECONCILIATION RECOVERY
+    "recovery": {
+      title: "Harness Pillar 5: Reconciliation Recovery (Zero Duplicate External Side Effects)",
+      caption: function (p) {
+        if (p < 0.35) return "Step 1: External PR / Payment moves Planned -> Submitted with stable idempotency_key.";
+        if (p < 0.70) return "Step 2: Network times out (Outcome_Unknown). Harness DOES NOT blindly retry; it queries the external ledger.";
+        return "Step 3: External ledger confirms resource already exists -> State reconciles to Confirmed (0 duplicates!).";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 7.5) / 7.5;
+        var steps = [
+          { x: 26, label: "PLANNED", col: "#94a3b8", on: true },
+          { x: 186, label: "SUBMITTED", col: "#38bdf8", on: p >= 0.15 },
+          { x: 356, label: "OUTCOME\nUNKNOWN", col: "#f59e0b", on: p >= 0.35 },
+          { x: 546, label: "CONFIRMED", col: "#10b981", on: p >= 0.72 }
+        ];
+        wire(ctx, 146, 86, 186, 86, "#38bdf8");
+        wire(ctx, 316, 86, 356, 86, "#f59e0b", true);
+        wire(ctx, 496, 86, 546, 86, p >= 0.72 ? "#10b981" : "#334155");
+
+        steps.forEach(function (s, idx) {
+          var w = idx === 2 ? 140 : 126;
+          rrect(ctx, s.x, 54, w, 64, 10, s.on ? s.col + "20" : "#141821", s.on ? s.col : "#334155", s.on ? 2 : 1.2);
+          var lines = s.label.split("\n");
+          if (lines.length === 1) {
+            txt(ctx, lines[0], s.x + w / 2, 86, { align: "center", weight: "700", size: 11.5, color: s.on ? s.col : "#64748b", mono: true });
+          } else {
+            txt(ctx, lines[0], s.x + w / 2, 76, { align: "center", weight: "700", size: 11, color: s.on ? s.col : "#64748b", mono: true });
+            txt(ctx, lines[1], s.x + w / 2, 96, { align: "center", weight: "700", size: 11, color: s.on ? s.col : "#64748b", mono: true });
+          }
+        });
+
+        // External Ledger box below
+        rrect(ctx, 210, 176, 320, 74, 10, "#131823", "#10b98188", 1.6);
+        txt(ctx, "EXTERNAL SYSTEM (GitHub / Bank Ledger)", 370, 198, { align: "center", size: 11, weight: "700", color: "#e5e7eb" });
+        txt(ctx, p >= 0.55 ? "GET ?idempotency_key=k_91 -> FOUND (PR #42 exists!)" : "idempotency_key = k_91", 370, 224, { align: "center", size: 10.5, mono: true, color: p >= 0.55 ? "#10b981" : "#94a3b8" });
+
+        // Reconcile query line
+        wire(ctx, 426, 118, 426, 176, p >= 0.35 ? "#f59e0b" : "#334155", true);
+        if (p >= 0.35 && p < 0.72) {
+          var qk = (p - 0.35) / 0.37;
+          var yDot = qk < 0.5 ? lerp(118, 176, qk * 2) : lerp(176, 118, (qk - 0.5) * 2);
+          glowDot(ctx, 426, yDot, 6, qk < 0.5 ? "#f59e0b" : "#10b981");
+        } else if (p < 0.35) {
+          glowDot(ctx, lerp(146, 356, ease(p / 0.35)), 86, 5.5, "#38bdf8");
+        } else {
+          glowDot(ctx, lerp(496, 546, ease((p - 0.72) / 0.28)), 86, 6, "#10b981");
+        }
       }
     },
-    "rft-rloo": {
-      label: "Motion Explainer: Verifiable Rewards & Unbiased RLOO Leave-One-Out",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">K = 4 ROLLOUTS → PYTHON VERIFIER → UNBIASED RLOO SIGNAL</text>' +
-          '<rect x="20" y="68" width="110" height="44" rx="8" fill="#1b2029" stroke="#e5e7eb"/><text x="75" y="94" text-anchor="middle" fill="#f3f4f6" font-size="11.5" font-weight="600">Prompt q</text>' +
-          '<line x1="130" y1="90" x2="210" y2="50" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="130" y1="90" x2="210" y2="80" stroke="#f87171" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="130" y1="90" x2="210" y2="110" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="130" y1="90" x2="210" y2="140" stroke="#f87171" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="214" y="38" width="190" height="22" rx="4" fill="#10b98122" stroke="#10b981"/><text x="224" y="53" fill="#10b981" font-size="10.5" font-family="monospace">y₁: 2^20 = 1048576 ✓</text>' +
-          '<rect x="214" y="68" width="190" height="22" rx="4" fill="#f8717122" stroke="#f87171"/><text x="224" y="83" fill="#f87171" font-size="10.5" font-family="monospace">y₂: 2 * 20 = 40    ✗</text>' +
-          '<rect x="214" y="98" width="190" height="22" rx="4" fill="#10b98122" stroke="#10b981"/><text x="224" y="113" fill="#10b981" font-size="10.5" font-family="monospace">y₃: 1024^2=1048576 ✓</text>' +
-          '<rect x="214" y="128" width="190" height="22" rx="4" fill="#f8717122" stroke="#f87171"/><text x="224" y="143" fill="#f87171" font-size="10.5" font-family="monospace">y₄: 2^19 = 524288  ✗</text>' +
-          '<rect x="434" y="38" width="186" height="112" rx="8" fill="#13161d" stroke="#374151"/>' +
-          '<text x="448" y="58" fill="#e5e7eb" font-size="11" font-weight="600">RLOO Update (0 Critic)</text>' +
-          '<text x="448" y="80" fill="#10b981" font-size="11" font-family="monospace" class="ga-pulse">y₁, y₃: A = +0.667 ↑</text>' +
-          '<text x="448" y="104" fill="#f87171" font-size="11" font-family="monospace" class="ga-pulse ga-delay1">y₂, y₄: A = -0.667 ↓</text>' +
-          '<text x="448" y="132" fill="#9ca3af" font-size="10">RFT ignores errors;</text>' +
-          '<text x="448" y="144" fill="#9ca3af" font-size="10">RLOO learns from both.</text>' +
-          '<text x="20" y="172" fill="#9ca3af" font-size="11">Leave-one-out baseline b_i = mean(other K-1 rewards) gives exact unbiased policy gradients.</text>'
-        );
-      }
-    },
-    "grpo": {
-      label: "Motion Explainer: GRPO Critic-Free Group Curve & Non-Negative k3 KL",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">GRPO: GROUP Z-SCORE ADVANTAGES + SCHULMAN k3 KL (≥ 0 EVERYWHERE)</text>' +
-          '<line x1="160" y1="42" x2="160" y2="142" stroke="#4b5563"/>' +
-          '<rect x="160" y="48" width="108" height="16" rx="3" fill="#10b981" class="ga-grow"/><text x="152" y="60" text-anchor="end" fill="#e5e7eb" font-size="10.5" font-family="monospace">o₁ (+1.00)</text>' +
-          '<rect x="66" y="72" width="94" height="16" rx="3" fill="#f87171" class="ga-pulse ga-delay1"/><text x="168" y="84" fill="#f87171" font-size="10.5" font-family="monospace">o₂ (-0.89)</text>' +
-          '<rect x="160" y="96" width="108" height="16" rx="3" fill="#10b981" class="ga-grow"/><text x="152" y="108" text-anchor="end" fill="#e5e7eb" font-size="10.5" font-family="monospace">o₃ (+1.00)</text>' +
-          '<rect x="44" y="120" width="116" height="16" rx="3" fill="#f87171" class="ga-pulse ga-delay2"/><text x="168" y="132" fill="#f87171" font-size="10.5" font-family="monospace">o₄ (-1.10)</text>' +
-          '<rect x="330" y="40" width="290" height="108" rx="8" fill="#13161d" stroke="#374151"/>' +
-          '<text x="346" y="58" fill="#10b981" font-size="10.5" font-weight="600">Schulman k3 = exp(u) - u - 1 ≥ 0</text>' +
-          '<path d="M 356 72 Q 475 170 594 72" fill="none" stroke="#10b981" stroke-width="2.4"/>' +
-          '<line x1="348" y1="126" x2="602" y2="126" stroke="#4b5563" stroke-dasharray="3 3"/>' +
-          '<circle cx="475" cy="121" r="6" fill="#f97316" class="ga-bounce"/>' +
-          '<text x="20" y="168" fill="#9ca3af" font-size="11">Drops PPO\'s Critic network completely (half the VRAM) while keeping multi-epoch clipping and non-negative k3 KL.</text>'
-        );
-      }
-    },
-    "harness": {
-      label: "Motion Explainer: v3.0 Harness Control Loop & Reconciliation",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">GOVERNED AGENT LOOP: CONTRACT → GATE → ENVELOPE → VERIFIED SHA</text>' +
-          '<rect x="18" y="64" width="102" height="46" rx="8" fill="#1b2029" stroke="#e5e7eb"/><text x="69" y="85" text-anchor="middle" fill="#f3f4f6" font-size="11" font-weight="600">CONTRACT</text><text x="69" y="100" text-anchor="middle" fill="#9ca3af" font-size="9.5">Req ≠ Hyp</text>' +
-          '<line x1="120" y1="87" x2="152" y2="87" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="156" y="64" width="108" height="46" rx="8" fill="#10b9811c" stroke="#10b981" class="ga-pulse"/><text x="210" y="85" text-anchor="middle" fill="#10b981" font-size="11" font-weight="600">TIER GATE</text><text x="210" y="100" text-anchor="middle" fill="#a7f3d0" font-size="9.5">0 / 1 / 2 + Hooks</text>' +
-          '<line x1="264" y1="87" x2="296" y2="87" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="300" y="64" width="124" height="46" rx="8" fill="#1b2029" stroke="#f59e0b"/><text x="362" y="85" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="600">ENVELOPE</text><text x="362" y="100" text-anchor="middle" fill="#fde68a" font-size="9.5">env vs app fail</text>' +
-          '<line x1="424" y1="87" x2="456" y2="87" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="460" y="64" width="160" height="46" rx="8" fill="#10b98122" stroke="#10b981"/><text x="540" y="85" text-anchor="middle" fill="#10b981" font-size="11" font-weight="600">VERIFIED SHA</text><text x="540" y="100" text-anchor="middle" fill="#e5e7eb" font-size="9.5">SUCCESS / BLOCKED</text>' +
-          '<path d="M 362 112 L 362 140 L 210 140 L 210 112" fill="none" stroke="#f59e0b" stroke-width="1.6" class="ga-dash"/>' +
-          '<text x="286" y="135" text-anchor="middle" fill="#f59e0b" font-size="9.5">Rejected hypotheses saved to TASK_STATE.yaml</text>' +
-          '<text x="20" y="168" fill="#9ca3af" font-size="11">Separates environment outages from code bugs and reconciles external writes via idempotency keys.</text>'
-        );
-      }
-    },
+
+    // 6. VENDORS: CLAUDE VS GEMINI VS CODEX
     "vendors": {
-      label: "Motion Explainer: Single Source of Truth → Claude, Gemini & Codex",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">ONE HARNESS.YAML → ZERO DRIFT ACROSS ALL 3 VENDORS</text>' +
-          '<rect x="24" y="62" width="176" height="58" rx="10" fill="#10b98122" stroke="#10b981" stroke-width="2" class="ga-pulse"/>' +
-          '<text x="112" y="86" text-anchor="middle" fill="#10b981" font-size="12" font-weight="700" font-family="monospace">config/harness.yaml</text>' +
-          '<text x="112" y="105" text-anchor="middle" fill="#a7f3d0" font-size="10">SHA-256 Parity Lock</text>' +
-          '<line x1="200" y1="91" x2="360" y2="52" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="200" y1="91" x2="360" y2="91" stroke="#f43f5e" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="200" y1="91" x2="360" y2="130" stroke="#60a5fa" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="366" y="36" width="250" height="30" rx="6" fill="#1b2029" stroke="#10b981"/><text x="380" y="55" fill="#e5e7eb" font-size="11" font-family="monospace">GEMINI.md + .agent/skills &amp; hooks</text>' +
-          '<rect x="366" y="76" width="250" height="30" rx="6" fill="#1b2029" stroke="#f43f5e"/><text x="380" y="95" fill="#e5e7eb" font-size="11" font-family="monospace">CLAUDE.md + .claude/settings.json</text>' +
-          '<rect x="366" y="116" width="250" height="30" rx="6" fill="#1b2029" stroke="#60a5fa"/><text x="380" y="135" fill="#e5e7eb" font-size="11" font-family="monospace">AGENTS.md + codex_verify.sh</text>' +
-          '<text x="20" y="168" fill="#9ca3af" font-size="11">Supports System → User Global (~) → Repo Local → Subdirectory tiers with non-destructive skip/merge/adopt.</text>'
-        );
+      title: "Single Source of Truth: config/harness.yaml Compiling to Claude, Gemini & Codex",
+      caption: function () { return "Edit rules once in config/harness.yaml -> SHA-256 parity lock keeps all 3 coding agents synced across Global, Repo, and Subdir tiers."; },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 5.5) / 5.5;
+        rrect(ctx, 30, 88, 210, 96, 12, "#10b98120", "#10b981", 2);
+        txt(ctx, "config/harness.yaml", 135, 122, { align: "center", weight: "700", size: 13, mono: true, color: "#10b981" });
+        txt(ctx, "Single Source of Truth", 135, 145, { align: "center", size: 11, color: "#a7f3d0" });
+        txt(ctx, "SHA-256 Parity Verified", 135, 165, { align: "center", size: 10, mono: true, color: "#6ee7b7" });
+
+        var targets = [
+          { y: 34, name: "Gemini / Antigravity", files: "GEMINI.md · .agent/{rules,skills,hooks}", col: "#10b981" },
+          { y: 110, name: "Claude Code", files: "CLAUDE.md · .claude/{settings.json,agents}", col: "#f43f5e" },
+          { y: 186, name: "OpenAI Codex (GPT)", files: "AGENTS.md · codex_verify.sh", col: "#38bdf8" }
+        ];
+        targets.forEach(function (tg) {
+          wire(ctx, 240, 136, 376, tg.y + 28, tg.col, true);
+          rrect(ctx, 376, tg.y, 314, 56, 10, "#141822", tg.col, 1.7);
+          txt(ctx, tg.name, 394, tg.y + 20, { weight: "700", size: 12.5, color: tg.col });
+          txt(ctx, tg.files, 394, tg.y + 40, { size: 10.5, mono: true, color: "#cbd5e1" });
+          glowDot(ctx, lerp(240, 376, ease(p)), lerp(136, tg.y + 28, ease(p)), 5, tg.col);
+        });
       }
     },
+
+    // 7. RSI: EVOLUTIONARY ARCHIVE
     "rsi": {
-      label: "Motion Explainer: Evolutionary Archive RSI (DGM & AlphaEvolve)",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">OPEN-ENDED ARCHIVE EVOLUTION: MUTATE → BENCHMARK VERIFIER → PROMOTE</text>' +
-          '<circle cx="72" cy="92" r="22" fill="#1b2029" stroke="#9ca3af" stroke-width="2"/><text x="72" y="96" text-anchor="middle" fill="#e5e7eb" font-size="11" font-family="monospace">A₀ 20%</text>' +
-          '<line x1="94" y1="92" x2="184" y2="54" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="94" y1="92" x2="184" y2="128" stroke="#f87171" stroke-width="1.5" stroke-dasharray="3 4"/>' +
-          '<circle cx="206" cy="54" r="22" fill="#10b98122" stroke="#10b981" class="ga-pulse"/><text x="206" y="58" text-anchor="middle" fill="#10b981" font-size="11" font-family="monospace">A₁ 31%</text>' +
-          '<circle cx="206" cy="128" r="18" fill="#f8717118" stroke="#f87171"/><text x="206" y="132" text-anchor="middle" fill="#f87171" font-size="10">fail ✗</text>' +
-          '<line x1="228" y1="54" x2="342" y2="90" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="346" y="64" width="128" height="52" rx="8" fill="#13161d" stroke="#f59e0b"/><text x="410" y="86" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="700">EXACT VERIFIER</text><text x="410" y="103" text-anchor="middle" fill="#9ca3af" font-size="9.5">SWE-bench / Speed</text>' +
-          '<line x1="474" y1="90" x2="534" y2="90" stroke="#10b981" stroke-width="2.5" class="ga-dash"/>' +
-          '<circle cx="566" cy="90" r="28" fill="#10b9812a" stroke="#10b981" stroke-width="2" class="ga-pulse ga-delay1"/><text x="566" y="88" text-anchor="middle" fill="#10b981" font-size="11.5" font-weight="700">A* 50%</text><text x="566" y="102" text-anchor="middle" fill="#a7f3d0" font-size="9">promoted</text>' +
-          '<text x="20" y="168" fill="#9ca3af" font-size="11">Archive diversity prevents local optima; exact automated benchmarks prevent Goodhart reward hacking.</text>'
-        );
+      title: "Recursive Self-Improvement (DGM & AlphaEvolve): Archive Evolution Against Exact Verifiers",
+      caption: function (p) {
+        if (p < 0.5) return "Meta-agent mutates its own harness/algorithm; failed mutations are discarded at the exact benchmark gate.";
+        return "Verified breakthroughs (SWE-bench 20% -> 50%, AlphaEvolve 0.7% compute gain) are promoted into the archive.";
+      },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 6.5) / 6.5;
+        var nodes = [
+          { x: 76, y: 140, lbl: "A0", sub: "20%", col: "#94a3b8" },
+          { x: 224, y: 74, lbl: "A1", sub: "31%", col: "#10b981" },
+          { x: 224, y: 206, lbl: "bad", sub: "fail", col: "#f43f5e" },
+          { x: 396, y: 140, lbl: "VERIFIER", sub: "exact", col: "#f59e0b" },
+          { x: 604, y: 140, lbl: "A*", sub: "50%", col: "#10b981" }
+        ];
+        wire(ctx, 104, 140, 196, 74, "#10b981");
+        wire(ctx, 104, 140, 196, 206, "#f43f5e", true);
+        wire(ctx, 252, 74, 344, 140, "#10b981");
+        wire(ctx, 448, 140, 570, 140, "#10b981");
+
+        nodes.forEach(function (n, idx) {
+          if (idx === 3) {
+            rrect(ctx, 344, 106, 104, 68, 10, "#f59e0b1c", "#f59e0b", 2);
+            txt(ctx, "EXACT", 396, 130, { align: "center", weight: "700", size: 11.5, color: "#fbbf24" });
+            txt(ctx, "VERIFIER", 396, 148, { align: "center", weight: "700", size: 11.5, color: "#fbbf24" });
+          } else {
+            var rad = idx === 4 ? 34 : 28;
+            ctx.beginPath(); ctx.arc(n.x, n.y, rad, 0, Math.PI * 2);
+            ctx.fillStyle = n.col + "22"; ctx.fill();
+            ctx.strokeStyle = n.col; ctx.lineWidth = 2; ctx.stroke();
+            txt(ctx, n.lbl, n.x, n.y - 7, { align: "center", weight: "700", size: 12, color: n.col, mono: true });
+            txt(ctx, n.sub, n.x, n.y + 10, { align: "center", size: 10.5, color: "#e5e7eb", mono: true });
+          }
+        });
+        if (p < 0.35) {
+          var k = ease(p / 0.35);
+          glowDot(ctx, lerp(104, 196, k), lerp(140, 74, k), 5.5, "#10b981");
+          glowDot(ctx, lerp(104, 196, k), lerp(140, 206, k), 4.5, "#f43f5e");
+        } else if (p < 0.68) {
+          var k2 = ease((p - 0.35) / 0.33);
+          glowDot(ctx, lerp(252, 344, k2), lerp(74, 140, k2), 5.5, "#10b981");
+        } else {
+          var k3 = ease((p - 0.68) / 0.32);
+          glowDot(ctx, lerp(448, 570, k3), 140, 6.5, "#10b981");
+        }
       }
     },
+
+    // 8. LLM STAGE 1: PRE-TRAINING
+    "pretraining": {
+      title: "Stage 01: Autoregressive Next-Token Prediction & Logit Gradient (p - 1)",
+      caption: function () { return "Causal window slides over Darwin Ch. III BPE tokens; cross-entropy pulls the true next token UP and pushes competing tokens DOWN."; },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 5.5) / 5.5;
+        var toks = ["I", "should", "premise", "that"];
+        toks.forEach(function (tk, i) {
+          var x = 28 + i * 94;
+          var isTarget = i === 3;
+          rrect(ctx, x, 72, 84, 46, 8, isTarget ? "#10b98122" : "#171d29", isTarget ? "#10b981" : "#334155", isTarget ? 2 : 1.4);
+          txt(ctx, tk, x + 42, 95, { align: "center", mono: true, size: 12.5, weight: isTarget ? "700" : "500", color: isTarget ? "#10b981" : "#e5e7eb" });
+        });
+        wire(ctx, 394, 95, 452, 95, "#10b981", true);
+        glowDot(ctx, lerp(394, 452, ease(p)), 95, 5.5, "#10b981");
+
+        rrect(ctx, 456, 36, 238, 208, 12, "#131722", "#334155", 1.5);
+        txt(ctx, "VOCAB LOGIT UPDATE", 575, 58, { align: "center", size: 11, weight: "700", mono: true, color: "#94a3b8" });
+        var wGood = lerp(110, 198, ease(Math.sin(p * Math.PI)));
+        var wBad = lerp(136, 34, ease(Math.sin(p * Math.PI)));
+        txt(ctx, '"that" (true): grad = p - 1', 474, 94, { size: 11, mono: true, color: "#10b981" });
+        rrect(ctx, 474, 108, wGood, 16, 4, "#10b981");
+        txt(ctx, '"think" (wrong): grad = +p', 474, 156, { size: 11, mono: true, color: "#f87171" });
+        rrect(ctx, 474, 170, wBad, 16, 4, "#f87171");
+        txt(ctx, "L = -ln(p_θ) -> PPL = exp(L)", 474, 218, { size: 10.5, mono: true, color: "#94a3b8" });
+      }
+    },
+
+    // 9. LLM STAGE 2: SFT MASKING
+    "sft": {
+      title: "Stage 02: Supervised Fine-Tuning: Assistant-Only (-100) Loss Masking",
+      caption: function () { return "Backward gradients deflect off dashed -100 prompt shields and flow 100% into the green assistant response tokens."; },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 5.0) / 5.0;
+        rrect(ctx, 28, 66, 276, 84, 10, "#171c26", "#475569", 1.5);
+        txt(ctx, "USER PROMPT TOKENS", 166, 94, { align: "center", weight: "700", size: 12, color: "#94a3b8", mono: true });
+        txt(ctx, "labels = -100 (MASKED SHIELD)", 166, 120, { align: "center", size: 11, color: "#f87171", mono: true });
+
+        rrect(ctx, 328, 66, 364, 84, 10, "#10b9811c", "#10b981", 2);
+        txt(ctx, "ASSISTANT RESPONSE + <|endoftext|>", 510, 94, { align: "center", weight: "700", size: 12, color: "#10b981", mono: true });
+        txt(ctx, "100% of cross-entropy gradients update π_θ(y | x)", 510, 120, { align: "center", size: 11, color: "#a7f3d0" });
+
+        // Animated gradient pulse strictly under response
+        wire(ctx, 328, 194, 692, 194, "#10b981");
+        glowDot(ctx, lerp(692, 328, ease(p)), 194, 6.5, "#10b981");
+        // Blocked X under prompt
+        rrect(ctx, 134, 178, 64, 32, 6, "#f8717122", "#f87171", 1.4);
+        txt(ctx, "0 grad", 166, 194, { align: "center", size: 11, mono: true, color: "#fca5a5" });
+        txt(ctx, "Prevents prompt memorization and stops fake follow-up user turns.", 360, 244, { align: "center", size: 11.5, color: "#94a3b8" });
+      }
+    },
+
+    // 10. LLM STAGE 3: RLHF PPO-CLIP
+    "rlhf": {
+      title: "Stage 03: Online PPO-Clip Trust Region & Frozen Reference KL Tether",
+      caption: function () { return "Policy π_θ pushes toward higher reward r_φ, bounces off the red 1+ε clip wall, and stays anchored to π_ref via -β KL."; },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 5.5) / 5.5;
+        rrect(ctx, 196, 48, 280, 152, 10, "#10b98114", "#10b98188", 1.6);
+        txt(ctx, "SAFE TRUST REGION  [0.80, 1.20]", 336, 70, { align: "center", weight: "700", size: 11, color: "#10b981", mono: true });
+        wire(ctx, 64, 132, 656, 132, "#475569");
+        // Clip wall
+        wire(ctx, 476, 44, 476, 206, "#f43f5e");
+        txt(ctx, "CLIP WALL 1+ε", 548, 70, { align: "center", weight: "700", size: 11, color: "#f43f5e", mono: true });
+
+        var xDot = p < 0.55 ? lerp(336, 486, ease(p / 0.55)) : lerp(486, 456, ease((p - 0.55) / 0.45));
+        // KL spring tether from pi_ref (336) to pi_theta (xDot)
+        wire(ctx, 336, 132, xDot, 132, "#38bdf8", true);
+        glowDot(ctx, 336, 132, 7, "#38bdf8");
+        txt(ctx, "π_ref", 336, 158, { align: "center", size: 11, mono: true, color: "#38bdf8" });
+        glowDot(ctx, Math.min(xDot, 476), 132, 10, xDot >= 474 ? "#f43f5e" : "#f97316");
+        txt(ctx, "π_θ", Math.min(xDot, 476), 106, { align: "center", size: 11.5, weight: "700", mono: true, color: "#fff" });
+        txt(ctx, "R_t = -β(log π_θ - log π_ref) + 1[t=T] · r_φ(x, y)", 360, 240, { align: "center", size: 11.5, mono: true, color: "#cbd5e1" });
+      }
+    },
+
+    // 11. LLM STAGE 4: LORA & DPO
+    "lora-dpo": {
+      title: "Stage 04: LoRA Low-Rank Adapter (0.39% Params) & Closed-Form DPO Merge",
+      caption: function () { return "Base matrix W_0 stays frozen (99.6%); gradients flow only through slim rank-8 matrices A and B, then merge into W_merged at 0 ms latency."; },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 5.5) / 5.5;
+        rrect(ctx, 26, 102, 74, 54, 8, "#18202c", "#94a3b8", 1.5); txt(ctx, "x", 63, 129, { align: "center", size: 14, mono: true });
+        rrect(ctx, 166, 36, 224, 62, 10, "#1e2532", "#64748b", 1.5); txt(ctx, "Frozen W_0 (16.78M)", 278, 67, { align: "center", size: 12, mono: true, color: "#94a3b8" });
+        rrect(ctx, 178, 154, 88, 44, 8, "#10b98122", "#10b981", 1.8); txt(ctx, "A (r=8)", 222, 176, { align: "center", size: 11.5, mono: true, color: "#10b981", weight: "700" });
+        rrect(ctx, 294, 154, 88, 44, 8, "#10b98122", "#10b981", 1.8); txt(ctx, "B (r=8)", 338, 176, { align: "center", size: 11.5, mono: true, color: "#10b981", weight: "700" });
+        wire(ctx, 100, 129, 166, 67, "#475569");
+        wire(ctx, 100, 129, 178, 176, "#10b981", true);
+        wire(ctx, 266, 176, 294, 176, "#10b981", true);
+        wire(ctx, 382, 176, 476, 129, "#10b981", true);
+        wire(ctx, 390, 67, 476, 129, "#475569");
+        rrect(ctx, 476, 92, 212, 74, 10, "#131926", "#10b981", 2);
+        txt(ctx, "W_merged = W_0 + (α/r)BA", 582, 118, { align: "center", size: 11.5, mono: true, color: "#f3f4f6", weight: "700" });
+        txt(ctx, "0 ms extra serving latency", 582, 142, { align: "center", size: 11, color: "#10b981" });
+        glowDot(ctx, lerp(100, 476, ease(p)), p < 0.25 ? lerp(129, 176, p * 4) : (p < 0.75 ? 176 : lerp(176, 129, (p - 0.75) * 4)), 6, "#10b981");
+        txt(ctx, "DPO eliminates both Critic and Reward Model: L_DPO = -ln σ(β Δlog_ratio)", 360, 244, { align: "center", size: 11, mono: true, color: "#94a3b8" });
+      }
+    },
+
+    // 12. LLM STAGE 5: DISTILLATION
+    "distillation": {
+      title: "Stage 05: Knowledge Distillation: Reverse KL Crushing Student Hallucinations",
+      caption: function () { return "70B Teacher transfers softened dark knowledge to a 0.5B Student; Reverse KL ruthlessly collapses hallucinated tail tokens."; },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 5.5) / 5.5;
+        var k = ease(Math.sin(p * Math.PI));
+        rrect(ctx, 24, 34, 276, 186, 10, "#131722", "#334155", 1.5);
+        txt(ctx, "70B TEACHER  p_T (τ = 2.0)", 162, 58, { align: "center", size: 11, weight: "700", mono: true, color: "#e5e7eb" });
+        [["flowers", 0.74, "#10b981"], ["plants", 0.16, "#64748b"], ["wolves", 0.01, "#f87171"]].forEach(function (row, i) {
+          var y = 96 + i * 38;
+          txt(ctx, row[0], 40, y, { size: 11, mono: true, color: row[2] });
+          rrect(ctx, 114, y - 7, Math.max(6, row[1] * 165), 14, 4, row[2]);
+        });
+
+        wire(ctx, 300, 127, 404, 127, "#10b981", true);
+        glowDot(ctx, lerp(300, 404, ease(p)), 127, 6, "#10b981");
+        txt(ctx, "τ² Reverse KL", 352, 108, { align: "center", size: 10.5, weight: "700", color: "#10b981" });
+
+        rrect(ctx, 408, 34, 286, 186, 10, "#131722", "#10b981", 1.8);
+        txt(ctx, "0.5B STUDENT  p_S (Live Update)", 551, 58, { align: "center", size: 11, weight: "700", mono: true, color: "#10b981" });
+        var sF = lerp(0.54, 0.76, k), sP = 0.16, sW = lerp(0.25, 0.02, k);
+        [["flowers", sF, "#10b981"], ["plants", sP, "#64748b"], ["wolves", sW, "#f87171"]].forEach(function (row, i) {
+          var y = 96 + i * 38;
+          txt(ctx, row[0], 424, y, { size: 11, mono: true, color: row[2] });
+          rrect(ctx, 498, y - 7, Math.max(6, row[1] * 175), 14, 4, row[2]);
+        });
+        txt(ctx, "Reverse KL is 2.4x harsher on 'wolves' hallucination than Forward KL.", 360, 248, { align: "center", size: 11.5, color: "#94a3b8" });
+      }
+    },
+
+    // 13. LLM STAGE 6: RFT & RLOO
+    "rft-rloo": {
+      title: "Stage 06: Verifiable Rewards: RFT Filtering vs. Unbiased RLOO Leave-One-Out",
+      caption: function () { return "Python verifier grades K=4 rollouts; RFT keeps only winners while RLOO reinforces wins (+0.67) and suppresses errors (-0.67)."; },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 6.0) / 6.0;
+        rrect(ctx, 22, 102, 118, 56, 10, "#18202c", "#e5e7eb", 1.6);
+        txt(ctx, "Darwin 2^20", 81, 124, { align: "center", weight: "700", size: 11.5 });
+        txt(ctx, "Gold=1048576", 81, 142, { align: "center", size: 10, mono: true, color: "#10b981" });
+
+        var rows = [
+          { y: 34, txt: "y1: 2^20 = 1048576 ✓", ok: true, adv: "+0.667 ↑" },
+          { y: 92, txt: "y2: 2 * 20 = 40    ✗", ok: false, adv: "-0.667 ↓" },
+          { y: 150, txt: "y3: 1024^2=1048576 ✓", ok: true, adv: "+0.667 ↑" },
+          { y: 208, txt: "y4: 2^19 = 524288  ✗", ok: false, adv: "-0.667 ↓" }
+        ];
+        rows.forEach(function (r) {
+          var col = r.ok ? "#10b981" : "#f87171";
+          wire(ctx, 140, 130, 212, r.y + 18, col, !r.ok);
+          rrect(ctx, 212, r.y, 238, 36, 6, col + "1c", col, 1.5);
+          txt(ctx, r.txt, 226, r.y + 18, { size: 11, mono: true, color: col });
+          wire(ctx, 450, r.y + 18, 514, r.y + 18, col);
+          rrect(ctx, 514, r.y, 178, 36, 6, "#131722", col, 1.5);
+          txt(ctx, "RLOO A = " + r.adv, 603, r.y + 18, { align: "center", size: 11, mono: true, weight: "700", color: col });
+          if (p < 0.5) glowDot(ctx, lerp(140, 212, ease(p * 2)), lerp(130, r.y + 18, ease(p * 2)), 4.5, col);
+          else glowDot(ctx, lerp(450, 514, ease((p - 0.5) * 2)), r.y + 18, 4.5, col);
+        });
+      }
+    },
+
+    // 14. LLM STAGE 7: GRPO & SCHULMAN K3 KL
+    "grpo": {
+      title: "Stage 07: GRPO Critic-Free Group Curve & Non-Negative Schulman k3 KL",
+      caption: function () { return "Completions are ranked against their group mean (0 Critic memory), while the orange policy orb glides inside the strictly non-negative k3 KL bowl."; },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 6.0) / 6.0;
+        // Left: Group advantage bars
+        rrect(ctx, 22, 28, 304, 224, 10, "#131722", "#334155", 1.5);
+        txt(ctx, "GROUP ADVANTAGES (G = 4)", 174, 50, { align: "center", size: 11, weight: "700", mono: true, color: "#94a3b8" });
+        wire(ctx, 174, 70, 174, 232, "#475569");
+        var advs = [1.0, -0.89, 1.0, -1.10];
+        advs.forEach(function (a, i) {
+          var y = 84 + i * 36;
+          var w = Math.abs(a) * 92 * (0.75 + 0.25 * Math.sin(p * Math.PI * 2));
+          var col = a >= 0 ? "#10b981" : "#f87171";
+          rrect(ctx, a >= 0 ? 174 : 174 - w, y, w, 18, 4, col);
+          txt(ctx, "o" + (i + 1) + " " + (a >= 0 ? "+" : "") + a.toFixed(2), a >= 0 ? 166 : 182, y + 9, { align: a >= 0 ? "right" : "left", size: 10.5, mono: true, color: "#e5e7eb" });
+        });
+
+        // Right: Schulman k3 convex bowl
+        rrect(ctx, 350, 28, 346, 224, 10, "#131722", "#10b98188", 1.6);
+        txt(ctx, "SCHULMAN k3 KL = exp(u) - u - 1 ≥ 0", 523, 50, { align: "center", size: 11, weight: "700", mono: true, color: "#10b981" });
+        wire(ctx, 376, 212, 670, 212, "#475569");
+        wire(ctx, 523, 72, 523, 212, "#334155", true);
+        ctx.save();
+        ctx.strokeStyle = "#10b981"; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (var u = -1.5; u <= 1.51; u += 0.08) {
+          var cx = 523 + (u / 1.5) * 136;
+          var k3 = Math.exp(u) - u - 1;
+          var cy = 212 - Math.min(2.2, k3) * 58;
+          if (u === -1.5) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+        ctx.restore();
+        var curU = Math.sin(p * Math.PI * 2) * 1.15;
+        var curK3 = Math.exp(curU) - curU - 1;
+        glowDot(ctx, 523 + (curU / 1.5) * 136, 212 - Math.min(2.2, curK3) * 58, 7.5, "#f97316");
+        txt(ctx, "u=" + curU.toFixed(2) + " -> k3=" + curK3.toFixed(3) + " (>= 0 always)", 523, 232, { align: "center", size: 10.5, mono: true, color: "#fbbf24" });
+      }
+    },
+
+    // 15. HYBRID RAG
     "rag": {
-      label: "Motion Explainer: Hybrid RAG (BM25 + Dense Vector → RRF Fusion)",
-      svg: function () {
-        return svgShell(
-          '<text x="20" y="24" fill="#9ca3af" font-size="11" font-weight="600">HYBRID RETRIEVAL: EXACT KEYWORDS + SEMANTIC VECTORS → RRF</text>' +
-          '<rect x="20" y="68" width="110" height="44" rx="8" fill="#1b2029" stroke="#e5e7eb"/><text x="75" y="94" text-anchor="middle" fill="#f3f4f6" font-size="11">User Query</text>' +
-          '<line x1="130" y1="90" x2="188" y2="58" stroke="#60a5fa" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="130" y1="90" x2="188" y2="122" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="192" y="40" width="144" height="34" rx="6" fill="#60a5fa1a" stroke="#60a5fa"/><text x="264" y="61" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="600">BM25 Exact Match</text>' +
-          '<rect x="192" y="104" width="144" height="34" rx="6" fill="#10b9811a" stroke="#10b981"/><text x="264" y="125" text-anchor="middle" fill="#a7f3d0" font-size="11" font-weight="600">Dense Embeddings</text>' +
-          '<line x1="336" y1="57" x2="404" y2="90" stroke="#60a5fa" stroke-width="2" class="ga-dash"/>' +
-          '<line x1="336" y1="121" x2="404" y2="90" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="408" y="62" width="102" height="56" rx="8" fill="#13161d" stroke="#f59e0b" class="ga-pulse"/><text x="459" y="86" text-anchor="middle" fill="#f59e0b" font-size="11.5" font-weight="700">RRF Fusion</text><text x="459" y="103" text-anchor="middle" fill="#9ca3af" font-size="9.5">+ Reranker</text>' +
-          '<line x1="510" y1="90" x2="544" y2="90" stroke="#10b981" stroke-width="2" class="ga-dash"/>' +
-          '<rect x="548" y="66" width="76" height="48" rx="8" fill="#10b98122" stroke="#10b981"/><text x="586" y="88" text-anchor="middle" fill="#10b981" font-size="11" font-weight="700">Cited</text><text x="586" y="103" text-anchor="middle" fill="#a7f3d0" font-size="10">Answer</text>' +
-          '<text x="20" y="168" fill="#9ca3af" font-size="11">BM25 catches exact codes/SKUs; Dense vectors catch meaning; RRF elevates exact grounded citations to #1.</text>'
-        );
+      title: "Hybrid RAG: BM25 Exact Keywords + Dense Vectors → RRF Fusion",
+      caption: function () { return "User query fans out to BM25 (exact statute/SKU codes) and Dense Vectors (meaning), fusing via RRF to lift grounded citations to #1."; },
+      draw: function (ctx, t) {
+        gridBg(ctx);
+        var p = (t % 5.5) / 5.5;
+        rrect(ctx, 22, 108, 114, 52, 8, "#18202c", "#e5e7eb", 1.5); txt(ctx, "User Query", 79, 134, { align: "center", size: 11.5, weight: "600" });
+        rrect(ctx, 204, 48, 162, 48, 8, "#38bdf81c", "#38bdf8", 1.6); txt(ctx, "BM25 Exact Match", 285, 72, { align: "center", size: 11.5, color: "#7dd3fc", weight: "600" });
+        rrect(ctx, 204, 174, 162, 48, 8, "#10b9811c", "#10b981", 1.6); txt(ctx, "Dense Embeddings", 285, 198, { align: "center", size: 11.5, color: "#6ee7b7", weight: "600" });
+        rrect(ctx, 434, 102, 114, 64, 10, "#f59e0b1e", "#f59e0b", 1.8); txt(ctx, "RRF Fusion", 491, 126, { align: "center", size: 11.5, color: "#fbbf24", weight: "700" }); txt(ctx, "+ Reranker", 491, 146, { align: "center", size: 10, color: "#fde68a" });
+        rrect(ctx, 594, 108, 104, 52, 8, "#10b98122", "#10b981", 1.8); txt(ctx, "Cited #1", 646, 134, { align: "center", size: 11.5, color: "#10b981", weight: "700" });
+        wire(ctx, 136, 134, 204, 72, "#38bdf8"); wire(ctx, 136, 134, 204, 198, "#10b981");
+        wire(ctx, 366, 72, 434, 134, "#38bdf8"); wire(ctx, 366, 198, 434, 134, "#10b981");
+        wire(ctx, 548, 134, 594, 134, "#10b981");
+        if (p < 0.45) {
+          var k = ease(p / 0.45);
+          glowDot(ctx, lerp(136, 204, k), lerp(134, 72, k), 5, "#38bdf8");
+          glowDot(ctx, lerp(136, 204, k), lerp(134, 198, k), 5, "#10b981");
+        } else if (p < 0.8) {
+          var k2 = ease((p - 0.45) / 0.35);
+          glowDot(ctx, lerp(366, 434, k2), lerp(72, 134, k2), 5, "#38bdf8");
+          glowDot(ctx, lerp(366, 434, k2), lerp(198, 134, k2), 5, "#10b981");
+        } else {
+          glowDot(ctx, lerp(548, 594, ease((p - 0.8) / 0.2)), 134, 6, "#10b981");
+        }
       }
     }
   };
 
-  // Map AI Wiki article IDs to their matching animation key
   var WIKI_MAP = {
-    "harness-architecture-11-lessons": "harness",
+    "harness-contracts": "contract",
+    "harness-memory-state": "memory",
+    "harness-loops": "loops",
+    "harness-graphs": "graphs",
+    "harness-recovery": "recovery",
     "harness-claude-gemini-gpt": "vendors",
-    "harness-evals-and-safety": "harness",
+    "harness-evals-and-safety": "loops",
     "rsi-concepts-and-mechanisms": "rsi",
     "rsi-published-research": "rsi",
     "llm-lifecycle-unified": "distillation",
@@ -272,18 +679,75 @@
     "llm-systems": "lora-dpo"
   };
 
+  var activeRunners = [];
+  function startLoop(canvas, scene, capEl, cardEl) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    var state = { paused: false, elapsed: 0, lastTs: null, dead: false };
+    activeRunners.push(state);
+
+    function frame(ts) {
+      if (state.dead || !document.body.contains(canvas)) { state.dead = true; return; }
+      if (state.lastTs === null) state.lastTs = ts;
+      if (!state.paused) state.elapsed += Math.min(0.05, (ts - state.lastTs) / 1000);
+      state.lastTs = ts;
+      scene.draw(ctx, state.elapsed);
+      if (capEl && scene.caption) {
+        var nextCap = scene.caption((state.elapsed % 7.5) / 7.5);
+        if (capEl.textContent !== nextCap) capEl.textContent = nextCap;
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    var pauseBtn = cardEl.querySelector("[data-act='pause']");
+    var resetBtn = cardEl.querySelector("[data-act='reset']");
+    if (pauseBtn) {
+      pauseBtn.addEventListener("click", function () {
+        state.paused = !state.paused;
+        pauseBtn.textContent = state.paused ? "▶ Play" : "⏸ Pause";
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        state.elapsed = 0;
+        state.paused = false;
+        if (pauseBtn) pauseBtn.textContent = "⏸ Pause";
+      });
+    }
+  }
+
+  window.GF_MOUNT_ANIMS = function (container) {
+    var nodes = (container || document).querySelectorAll("[data-gf-anim]:not([data-mounted])");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      el.setAttribute("data-mounted", "1");
+      var key = el.getAttribute("data-gf-anim");
+      var scene = SCENES[key] || SCENES[WIKI_MAP[key]] || SCENES.contract;
+      var canvas = el.querySelector("canvas");
+      var capEl = el.querySelector(".gf-anim-cap-text");
+      if (canvas) startLoop(canvas, scene, capEl, el);
+    }
+  };
+
   window.GF_RENDER_ANIM = function (keyOrArticleId) {
-    var key = ANIMATIONS[keyOrArticleId] ? keyOrArticleId : (WIKI_MAP[keyOrArticleId] || "harness");
-    var spec = ANIMATIONS[key];
-    if (!spec) return "";
-    var uid = "ga-" + key + "-" + Math.random().toString(36).slice(2, 7);
+    var key = SCENES[keyOrArticleId] ? keyOrArticleId : (WIKI_MAP[keyOrArticleId] || "contract");
+    var scene = SCENES[key];
+    if (!scene) return "";
     return (
-      '<div class="gf-anim-card" id="' + uid + '">' +
+      '<div class="gf-anim-card" data-gf-anim="' + key + '">' +
         '<div class="gf-anim-head">' +
-          '<span class="gf-anim-title">' + spec.label + '</span>' +
-          '<button type="button" class="mj-pill-btn" style="padding:3px 10px;font-size:11px;" onclick="(function(b){var c=document.getElementById(\'' + uid + '\');c.classList.toggle(\'paused\');b.textContent=c.classList.contains(\'paused\')?\'▶ Play\':\'⏸ Pause\';})(this)">⏸ Pause</button>' +
+          '<span class="gf-anim-title">' + scene.title + '</span>' +
+          '<div class="gf-anim-controls">' +
+            '<button type="button" class="mj-pill-btn" style="padding:3px 10px;font-size:11px;" data-act="reset">↺ Replay</button>' +
+            '<button type="button" class="mj-pill-btn" style="padding:3px 10px;font-size:11px;" data-act="pause">⏸ Pause</button>' +
+          '</div>' +
         '</div>' +
-        spec.svg() +
+        '<div class="gf-anim-canvas-wrap"><canvas></canvas></div>' +
+        '<div class="gf-anim-caption"><span class="gf-anim-dot"></span><span class="gf-anim-cap-text"></span></div>' +
       '</div>'
     );
   };

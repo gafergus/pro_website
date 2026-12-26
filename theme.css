@@ -280,27 +280,29 @@
   to { transform: scaleX(1); }
 }
 
-/* Subtle Ambient Page Background — framed cleanly on the right side, visible in all browsers */
+/* Subtle Ambient Page Background: framed cleanly in the right margin and masked away from reading text */
 .gf-page-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background-repeat: no-repeat;
-  background-position: right 2% top 18%;
-  background-size: min(960px, 72vw) auto;
-  opacity: 0.42;
-  filter: brightness(1.18) saturate(1.22);
+  background-position: right 1% bottom 4%;
+  background-size: min(640px, 44vw) auto;
+  opacity: 0.16;
+  filter: brightness(1.08) saturate(1.1);
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.25) 42%, rgba(0, 0, 0, 0) 74%);
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.25) 42%, rgba(0, 0, 0, 0) 74%);
   transition: opacity 0.35s ease, filter 0.35s ease;
 }
 
 [data-theme="light"] .gf-page-bg {
-  opacity: 0.18;
+  opacity: 0.09;
   mix-blend-mode: multiply;
-  filter: invert(1) hue-rotate(180deg) contrast(1.25);
+  filter: invert(1) hue-rotate(180deg) contrast(1.15);
 }
 
-/* Keep all page shells cleanly above the ambient background with frosted-glass readability */
+/* Keep all page shells cleanly above the ambient background with high-contrast frosted-glass readability */
 .mj-shell,
 .wiki-shell,
 .site-header,
@@ -314,17 +316,33 @@ main.wrap,
 [data-theme="dark"] .mj-rail,
 [data-theme="dark"] .sidebar,
 [data-theme="dark"] .area-tabs {
-  background: rgba(14, 16, 21, 0.78) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(14, 16, 21, 0.86) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 [data-theme="light"] .mj-rail,
 [data-theme="light"] .sidebar,
 [data-theme="light"] .area-tabs {
-  background: rgba(255, 255, 255, 0.82) !important;
+  background: rgba(255, 255, 255, 0.90) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+[data-theme="dark"] .content-wrap,
+[data-theme="dark"] .hero {
+  background: rgba(11, 13, 18, 0.84);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  border-radius: 14px;
+}
+
+[data-theme="light"] .content-wrap,
+[data-theme="light"] .hero {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 14px;
 }
 
 [data-theme="dark"] .mj-card,
@@ -336,9 +354,9 @@ main.wrap,
 [data-theme="dark"] .io-card,
 [data-theme="dark"] .lab,
 [data-theme="dark"] .output-panel {
-  background: rgba(17, 19, 24, 0.76) !important;
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
+  background: rgba(15, 17, 23, 0.88) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 [data-theme="light"] .mj-card,
@@ -350,9 +368,9 @@ main.wrap,
 [data-theme="light"] .io-card,
 [data-theme="light"] .lab,
 [data-theme="light"] .output-panel {
-  background: rgba(255, 255, 255, 0.80) !important;
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 
