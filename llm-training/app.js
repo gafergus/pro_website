@@ -57,6 +57,28 @@
   document.getElementById("p6-meta").textContent = p6.char_count.toLocaleString() + " chars · " + p6.token_count + " BPE tokens";
   document.getElementById("p6-text").textContent = p6.text;
 
+  // Inject animated vector concept explainers into all 7 stage sections
+  if (window.GF_RENDER_ANIM) {
+    [
+      ["stage-1", "pretraining"],
+      ["stage-2", "sft"],
+      ["stage-3", "rlhf"],
+      ["stage-4", "lora-dpo"],
+      ["stage-5", "distillation"],
+      ["stage-6", "rft-rloo"],
+      ["stage-7", "grpo"]
+    ].forEach(function (pair) {
+      var sec = document.getElementById(pair[0]);
+      if (!sec) return;
+      var prose = sec.querySelector(".prose");
+      if (prose) {
+        var holder = document.createElement("div");
+        holder.innerHTML = window.GF_RENDER_ANIM(pair[1]);
+        prose.insertAdjacentElement("afterend", holder);
+      }
+    });
+  }
+
   // --- STAGE 1: CLICKABLE BPE TOKEN & LOGIT-GRADIENT INSPECTOR ---
   (function initStage1() {
     var toks = p1.sample_tokens;
