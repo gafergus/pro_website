@@ -85,6 +85,7 @@
         bg.style.backgroundImage = 'url("' + window.GF_INTRO_CONFIG.img + '")';
         if (window.GF_INTRO_CONFIG.bgPosition) bg.style.backgroundPosition = window.GF_INTRO_CONFIG.bgPosition;
         if (window.GF_INTRO_CONFIG.bgSize) bg.style.backgroundSize = window.GF_INTRO_CONFIG.bgSize;
+        if (window.GF_INTRO_CONFIG.bgOpacity) bg.style.opacity = window.GF_INTRO_CONFIG.bgOpacity;
         document.body.insertBefore(bg, document.body.firstChild);
       }
       showIntro(window.GF_INTRO_CONFIG, false);
